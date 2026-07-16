@@ -73,6 +73,20 @@ def create_app(env='development', static_folder='../../static'):
         else:
             return redirect(url_for("auth.login"))
 
+    @app.route('/healthz')
+    def healthz():
+        """
+        Endpoint de health check para el ping de keep-alive.
+
+        No toca la base de datos ni la sesión: el objetivo es responder con el
+        menor costo posible, ya que en el free tier de Render cada request
+        consume horas de instancia.
+
+        Retorna:
+            200: Servicio activo
+        """
+        return {"status": "ok"}, 200
+
     #@app.route('/admin')
     #def admin():
     #    return render_template('layout.html')

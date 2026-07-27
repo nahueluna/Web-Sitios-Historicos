@@ -1,27 +1,23 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header %}
+{% from "_macros/forms.html" import field, submit_row %}
 
 {% block title %}Editar etiqueta{% endblock %}
 
 {% block content %}
-<h2 class="display-6 fw-bold text-primary">Editar etiqueta</h2>
+{{ page_header('Editar etiqueta', 'Nombre actual: ' ~ tag_name) }}
 
-    <strong class="h4 fw-semibold text-secondary lead">Nombre actual: {{ tag_name }}</strong>
+<div class="admin-card p-4 measure">
+  <form method="POST" action="{{ url_for('tags.update_tag', tag_id=tag_id) }}" autocomplete="off">
+    <input type="hidden" name="_method" value="PUT">
+    <input type="hidden" name="original_name" value="{{ tag_name }}">
 
-    <div class="col-auto">
-        <form method="POST" action="{{ url_for('tags.update_tag', tag_id=tag_id) }}" autocomplete="off" class="row g-2 mb-4 align-items-center">
-            <input type="hidden" name="_method" value="PUT">
-            <fieldset>
-                <div class="mb-4 mt-2">
-                    <label id="new-name" for="name">Nuevo nombre:</label>
-                    <input type="text" id="name" name="name" class="form-control" required minlength="3" maxlength="50" pattern=".{3,50}" autofocus aria-describedby="new-name" style="max-width: 38vh;">
-                    <input type="hidden" name="original_name" value="{{ tag_name }}">
-                </div>
+    {{ field('name', 'Nuevo nombre', value=tag_name, required=True,
+             help='Entre 3 y 50 caracteres.',
+             invalid_message='El nombre debe tener entre 3 y 50 caracteres.',
+             attrs='minlength="3" maxlength="50" autofocus') }}
 
-                <div class="d-flex gap-2">
-                    <button class="btn btn-primary" type="submit">Actualizar</button>
-                    <a href="{{ url_for('tags.view_tags') }}" class="btn btn-secondary">Volver a la lista de etiquetas</a>
-                </div>
-            </fieldset>
-        </form>
-    </div>
+    {{ submit_row('Guardar cambios', cancel_href=url_for('tags.view_tags')) }}
+  </form>
+</div>
 {% endblock %}

@@ -1,0 +1,105 @@
+{# Componentes de interfaz reutilizables del panel. #}
+
+{# Encabezado de página. Un h1 por pantalla; las acciones van a la derecha. #}
+{% macro page_header(title, subtitle=None) %}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="page-header-subtitle">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}
+  <div class="d-flex flex-wrap gap-2">{{ caller() }}</div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+
+{# Estado vacío accionable: nunca dejar una pantalla en blanco. #}
+{% macro empty_state(title, message, action_label=None, action_href=None,
+                     icon='bi-inbox', secondary_label=None, secondary_href=None) %}
+<div class="text-center py-5">
+  <i class="bi {{ icon }} fs-1 text-body-secondary" aria-hidden="true"></i>
+  <p class="h5 mt-2 mb-2">{{ title }}</p>
+  <p class="text-body-secondary mb-3">{{ message }}</p>
+  <div class="d-flex justify-content-center gap-2">
+    {% if action_label %}
+    <a href="{{ action_href }}" class="btn btn-primary">{{ action_label }}</a>
+    {% endif %}
+    {% if secondary_label %}
+    <a href="{{ secondary_href }}" class="btn btn-outline-secondary">{{ secondary_label }}</a>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+
+{# Mapa de estado -> color, definido una sola vez para todo el panel.
+   Antes estaba duplicado entre review/index.html y review_detail.html. #}
+{% set _ESTADO_COLORES = {
+  'PENDING': 'warning', 'APPROVED': 'success', 'REJECTED': 'danger',
+  'ACTIVO': 'success', 'INACTIVO': 'secondary',
+  'true': 'success', 'false': 'secondary'
+} %}
+
+{% macro badge_estado(clave, texto) %}
+<span class="badge text-bg-{{ _ESTADO_COLORES.get(clave|string, 'secondary') }} rounded-pill">{{ texto }}</span>
+{% endmacro %}
+
+
+{# Calificación con estrellas y alternativa textual para lectores de pantalla. #}
+{% macro rating(valor, maximo=5) %}
+<span class="text-nowrap">
+  <span class="text-warning" aria-hidden="true">★</span>
+  <span aria-hidden="true">{{ valor }}</span>
+  <span class="visually-hidden">{{ valor }} de {{ maximo }} estrellas</span>
+</span>
+{% endmacro %}
+
+
+{# Modal de confirmación. `form_action` vacío significa que el action lo
+   asigna el JS al abrirlo (caso de listados con varias filas). #}
+{% macro confirm_modal(id, title, message, confirm_label='Eliminar',
+                       form_action='', method_override=None,
+                       variant='danger') %}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="{{ id }}-label">{{ title }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">{{ message }}</p>
+        {% if caller %}{{ caller() }}{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <form method="POST" action="{{ form_action }}" id="{{ id }}-form" class="m-0">
+          {% if method_override %}
+          <input type="hidden" name="_method" value="{{ method_override }}">
+          {% endif %}
+          <button type="submit" class="btn btn-{{ variant }}">{{ confirm_label }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+
+{# Placeholder de carga para listados que se llenan por fetch. Evita la
+   pantalla en blanco durante el cold start de Render. #}
+{% macro skeleton_cards(count=6) %}
+<div class="row g-3" aria-hidden="true">
+  {% for _ in range(count) %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="admin-card p-3">
+      <div class="skeleton skeleton-text w-75 mb-3"></div>
+      <div class="skeleton skeleton-text"></div>
+      <div class="skeleton skeleton-text"></div>
+      <div class="skeleton skeleton-text w-50"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}

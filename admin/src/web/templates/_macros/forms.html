@@ -1,0 +1,104 @@
+{# Campos de formulario. Todos generan label asociado por `for`, marca de
+   obligatorio y contenedor de validación, que antes faltaban en la mitad
+   de las pantallas. #}
+
+{# Opciones de un <select>. `options` acepta strings, pares (valor, texto) u
+   objetos del modelo, en cuyo caso se indican value_attr y label_attr. #}
+{% macro select_options(options, selected=None, placeholder=None,
+                        value_attr=None, label_attr=None) %}
+  {% if placeholder is not none %}
+  <option value="">{{ placeholder }}</option>
+  {% endif %}
+  {% for option in options %}
+    {% if value_attr %}
+      {% set value = option | attr(value_attr) %}
+      {% set text = option | attr(label_attr or value_attr) %}
+    {% elif option is string %}
+      {% set value = option %}
+      {% set text = option %}
+    {% else %}
+      {% set value = option[0] %}
+      {% set text = option[1] %}
+    {% endif %}
+    <option value="{{ value }}" {{ 'selected' if selected is not none and value|string == selected|string }}>{{ text }}</option>
+  {% endfor %}
+{% endmacro %}
+
+
+{% macro field(name, label, type='text', value='', required=False, help=None,
+               placeholder=None, invalid_message='Este campo es obligatorio.',
+               id=None, attrs='') %}
+{% set field_id = id or name %}
+<div class="mb-3">
+  <label for="{{ field_id }}" class="form-label">
+    {{ label }}{% if required %} <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>{% endif %}
+  </label>
+  <input type="{{ type }}" class="form-control" id="{{ field_id }}" name="{{ name }}"
+         value="{{ value if value is not none else '' }}"
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if required %}required{% endif %}
+         {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}
+         {{ attrs|safe }}>
+  {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
+  <div class="invalid-feedback">{{ invalid_message }}</div>
+</div>
+{% endmacro %}
+
+
+{% macro textarea(name, label, value='', rows=4, required=False, help=None,
+                  maxlength=None, invalid_message='Este campo es obligatorio.', id=None) %}
+{% set field_id = id or name %}
+<div class="mb-3">
+  <label for="{{ field_id }}" class="form-label">
+    {{ label }}{% if required %} <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>{% endif %}
+  </label>
+  <textarea class="form-control" id="{{ field_id }}" name="{{ name }}" rows="{{ rows }}"
+            {% if required %}required{% endif %}
+            {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+            {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>{{ value if value is not none else '' }}</textarea>
+  {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
+  <div class="invalid-feedback">{{ invalid_message }}</div>
+</div>
+{% endmacro %}
+
+
+{% macro select(name, label, options, selected=None, required=False,
+                placeholder=None, help=None,
+                invalid_message='Seleccioná una opción.', id=None) %}
+{% set field_id = id or name %}
+<div class="mb-3">
+  <label for="{{ field_id }}" class="form-label">
+    {{ label }}{% if required %} <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>{% endif %}
+  </label>
+  <select class="form-select" id="{{ field_id }}" name="{{ name }}"
+          {% if required %}required{% endif %}
+          {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>
+    {{ select_options(options, selected, placeholder) }}
+  </select>
+  {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
+  <div class="invalid-feedback">{{ invalid_message }}</div>
+</div>
+{% endmacro %}
+
+
+{% macro checkbox(name, label, checked=False, value='true', help=None, id=None) %}
+{% set field_id = id or name %}
+<div class="form-check mb-3">
+  <input class="form-check-input" type="checkbox" id="{{ field_id }}" name="{{ name }}"
+         value="{{ value }}" {{ 'checked' if checked }}
+         {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>
+  <label class="form-check-label" for="{{ field_id }}">{{ label }}</label>
+  {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+
+{# Fila de acciones al pie de un formulario. La primaria va primero. #}
+{% macro submit_row(submit_label='Guardar', cancel_href=None, cancel_label='Cancelar') %}
+<div class="d-flex flex-wrap gap-2 mt-4">
+  <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+  {% if cancel_href %}
+  <a href="{{ cancel_href }}" class="btn btn-outline-secondary">{{ cancel_label }}</a>
+  {% endif %}
+</div>
+{% endmacro %}

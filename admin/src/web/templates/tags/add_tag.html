@@ -1,22 +1,20 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header %}
+{% from "_macros/forms.html" import field, submit_row %}
 
-{% block title %}Agregar etiqueta{% endblock %}
+{% block title %}Crear etiqueta{% endblock %}
 
 {% block content %}
-<h2 class="display-6 fw-bold text-primary">Agregar nueva etiqueta</h2>
-    <div class="col-auto">
-        <form method="POST" action="{{ url_for('tags.add_tag') }}" autocomplete="off" class="row g-2 mb-4 align-items-center">
-            <fieldset>
-                <div class="mb-4 mt-2">
-                    <label id="tag-name" for="name">Nombre de la etiqueta:</label>
-                    <input type="text" id="name" name="name" class="form-control" required minlength="3" maxlength="50" pattern=".{3,50}" autofocus aria-describedby="tag-name" style="max-width: 38vh;">
-                </div>
+{{ page_header('Crear etiqueta') }}
 
-                <div class="d-flex gap-2">
-                    <button class="btn btn-primary" type="submit">Agregar</button>
-                    <a href="{{ url_for('tags.view_tags') }}" class="btn btn-secondary">Volver a la lista de etiquetas</a>
-                </div>
-            </fieldset>
-        </form>
-    </div>
+<div class="admin-card p-4 measure">
+  <form method="POST" action="{{ url_for('tags.add_tag') }}" autocomplete="off">
+    {{ field('name', 'Nombre de la etiqueta', required=True,
+             help='Entre 3 y 50 caracteres.',
+             invalid_message='El nombre debe tener entre 3 y 50 caracteres.',
+             attrs='minlength="3" maxlength="50" autofocus') }}
+
+    {{ submit_row('Crear', cancel_href=url_for('tags.view_tags')) }}
+  </form>
+</div>
 {% endblock %}

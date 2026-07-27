@@ -1,486 +1,171 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header, skeleton_cards %}
+{% from "_macros/filters.html" import filter_toolbar, text_filter, select_filter, date_range_filter, checkbox_filter %}
+{% from "_macros/pagination.html" import pagination_placeholder %}
 
-{% block title %}Sitios Históricos{% endblock %}
+{% block title %}Sitios históricos{% endblock %}
 
 {% block vendor_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/styles/choices.min.css" />
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid d-flex flex-column py-4">
-    <div class="row mb-3">
-        <div class="col-12">
-            <h2 class="display-6 fw-bold text-primary">Listado de Sitios Históricos</h2>
-        </div>
-    </div>
+{% call page_header('Sitios históricos', 'Listado, búsqueda y edición de los sitios registrados.') %}
+  {% if is_editor_or_admin() %}
+  <a href="{{ url_for('historic_sites.render_site_form') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Crear sitio
+  </a>
+  {% endif %}
+  {% if is_admin() %}
+  <button type="button" class="btn btn-outline-secondary" id="export-csv">
+    <i class="bi bi-download" aria-hidden="true"></i> Exportar CSV
+  </button>
+  {% endif %}
+{% endcall %}
 
-    <!-- Search bar and filters -->
-    <form id="filters-form" class="row g-2 mb-4 align-items-center">
+{% call filter_toolbar(submit_label='Buscar') %}
+  {{ text_filter('q', 'Nombre o descripción', placeholder='Buscar sitio histórico…', width=3) }}
+  {{ text_filter('city', 'Ciudad', type='text', width=2) }}
+  {{ select_filter('province', 'Provincia', PROVINCIAS, placeholder='Todas', width=2) }}
+  {{ select_filter('tags', 'Etiquetas', tags, value_attr='id', label_attr='name', multiple=True, width=3) }}
+  {{ select_filter('status', 'Estado de conservación', states, value_attr='state',
+                   placeholder='Todos', width=2) }}
+  {{ date_range_filter(legend='Fecha de registro') }}
+  {{ select_filter('order_by', 'Ordenar por',
+                   [('site_name', 'Nombre'), ('city', 'Ciudad'), ('registration_date', 'Fecha de registro')],
+                   default='site_name', width=2) }}
+  {{ select_filter('order_dir', 'Dirección', ORDER_DIRECTIONS, default='asc', width=2) }}
+  {{ checkbox_filter('visible', 'Solo visibles') }}
+{% endcall %}
 
-        <div class="row g-2 align-items-center mb-2 flex-wrap">
-            <div class="col-12 col-md-auto">
-                <label for="hs-search" class="visually-hidden"></label>
-                <input type="search" class="form-control" id="hs-search" name="q"
-                    placeholder="Buscar sitio histórico..." value="{{ request.args.get('q', '') }}" autofocus>
-            </div>
+<p id="result-number" class="text-body-secondary mb-2" role="status"></p>
 
-            <div class="col-12 col-md-auto">
-                <button type="submit" class="btn btn-primary">Buscar</button>
-            </div>
-
-            <div class="col-12 col-md-auto">
-                <label for="city" class="visually-hidden">Ciudad</label>
-                <input type="text" class="form-control" id="city" name="city" placeholder="Ciudad"
-                    value="{{ request.args.get('city', '') }}">
-            </div>
-
-            <div class="col-12 col-md-auto" style="min-width: 220px;">
-                <label for="province" class="visually-hidden">Provincia</label>
-                <select class="form-select" id="province" name="province">
-                    <option value="">Provincia</option>
-                    <option value="Buenos Aires" {% if request.args.get('province')=='Buenos Aires' %}selected{% endif
-                        %}>Buenos Aires</option>
-                    <option value="Catamarca" {% if request.args.get('province')=='Catamarca' %}selected{% endif %}>
-                        Catamarca</option>
-                    <option value="Chaco" {% if request.args.get('province')=='Chaco' %}selected{% endif %}>Chaco
-                    </option>
-                    <option value="Chubut" {% if request.args.get('province')=='Chubut' %}selected{% endif %}>Chubut
-                    </option>
-                    <option value="Córdoba" {% if request.args.get('province')=='Córdoba' %}selected{% endif %}>Córdoba
-                    </option>
-                    <option value="Corrientes" {% if request.args.get('province')=='Corrientes' %}selected{% endif %}>
-                        Corrientes</option>
-                    <option value="Entre Ríos" {% if request.args.get('province')=='Entre Ríos' %}selected{% endif %}>
-                        Entre Ríos</option>
-                    <option value="Formosa" {% if request.args.get('province')=='Formosa' %}selected{% endif %}>Formosa
-                    </option>
-                    <option value="Jujuy" {% if request.args.get('province')=='Jujuy' %}selected{% endif %}>Jujuy
-                    </option>
-                    <option value="La Pampa" {% if request.args.get('province')=='La Pampa' %}selected{% endif %}>La
-                        Pampa</option>
-                    <option value="La Rioja" {% if request.args.get('province')=='La Rioja' %}selected{% endif %}>La
-                        Rioja</option>
-                    <option value="Mendoza" {% if request.args.get('province')=='Mendoza' %}selected{% endif %}>Mendoza
-                    </option>
-                    <option value="Misiones" {% if request.args.get('province')=='Misiones' %}selected{% endif %}>
-                        Misiones</option>
-                    <option value="Neuquén" {% if request.args.get('province')=='Neuquén' %}selected{% endif %}>Neuquén
-                    </option>
-                    <option value="Río Negro" {% if request.args.get('province')=='Río Negro' %}selected{% endif %}>Río
-                        Negro</option>
-                    <option value="Salta" {% if request.args.get('province')=='Salta' %}selected{% endif %}>Salta
-                    </option>
-                    <option value="San Juan" {% if request.args.get('province')=='San Juan' %}selected{% endif %}>San
-                        Juan</option>
-                    <option value="San Luis" {% if request.args.get('province')=='San Luis' %}selected{% endif %}>San
-                        Luis</option>
-                    <option value="Santa Cruz" {% if request.args.get('province')=='Santa Cruz' %}selected{% endif %}>
-                        Santa Cruz</option>
-                    <option value="Santa Fe" {% if request.args.get('province')=='Santa Fe' %}selected{% endif %}>Santa
-                        Fe</option>
-                    <option value="Santiago del Estero" {% if request.args.get('province')=='Santiago del Estero'
-                        %}selected{% endif %}>Santiago del Estero</option>
-                    <option value="Tierra del Fuego" {% if request.args.get('province')=='Tierra del Fuego' %}selected{%
-                        endif %}>Tierra del Fuego</option>
-                    <option value="Tucumán" {% if request.args.get('province')=='Tucumán' %}selected{% endif %}>Tucumán
-                    </option>
-                </select>
-            </div>
-
-            <div class="col-12 col-md-auto" style="min-width: 220px; max-width: 300px;">
-                <label for="tags" class="visually-hidden">Tags</label>
-                <select class="form-select" id="tags" name="tags" multiple>
-                    {% for tag in tags %}
-                    <option value="{{ tag.id }}" {% if tag.id|string in request.args.getlist('tags') %}selected{% endif
-                        %}>{{ tag.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-
-            <div class="col-12 col-md-auto">
-                <button type="submit" class="btn btn-success">Aplicar filtros</button>
-            </div>
-        </div>
-
-        <div class="row g-2 align-items-end mb-2 flex-wrap">
-
-            <div class="col-12 col-md-auto">
-                <label for="date_from" class="mb-0">Desde</label>
-                <input type="date" class="form-control" id="date_from" name="date_from"
-                    value="{{ request.args.get('date_from', '') }}">
-            </div>
-            <div class="col-12 col-md-auto">
-                <label for="date_to" class="mb-0">Hasta</label>
-                <input type="date" class="form-control" id="date_to" name="date_to"
-                    value="{{ request.args.get('date_to', '') }}">
-            </div>
-
-            <div class="col-12 col-md-auto">
-                <label for="order_by" class="mb-0">Ordenar por:</label>
-                <select name="order_by" class="form-select" id="order_by">
-                    <option value="site_name" {% if request.args.get('order_by')=='site_name' %}selected{% endif %}>
-                        Nombre</option>
-                    <option value="city" {% if request.args.get('order_by')=='city' %}selected{% endif %}>Ciudad
-                    </option>
-                    <option value="registration_date" {% if request.args.get('order_by')=='registration_date'
-                        %}selected{% endif %}>Fecha de registro</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-auto">
-                <label for="order_dir" class="visually-hidden">Dirección</label>
-                <select name="order_dir" class="form-select" id="order_dir">
-                    <option value="asc" {% if request.args.get('order_dir', 'asc' )=='asc' %}selected{% endif %}>
-                        Ascendente</option>
-                    <option value="desc" {% if request.args.get('order_dir', 'asc' )=='desc' %}selected{% endif %}>
-                        Descendente</option>
-                </select>
-            </div>
-
-            <div class="col-12 col-md-auto">
-                <label for="status" class="visually-hidden">Estado de conservación</label>
-                <select class="form-select" id="status" name="status">
-                    <option value="">Estado de conservación</option>
-                    <option value="Bueno" {% if request.args.get('status')=='Bueno' %}selected{% endif %}>Bueno</option>
-                    <option value="Regular" {% if request.args.get('status')=='Regular' %}selected{% endif %}>Regular
-                    </option>
-                    <option value="Malo" {% if request.args.get('status')=='Malo' %}selected{% endif %}>Malo</option>
-                </select>
-            </div>
-
-            <div class="col-12 col-md-auto form-check">
-                <label class="form-check-label" for="visible">Solo visibles</label>
-                <input class="form-check-input" type="checkbox" id="visible" name="visible" value="true" {% if
-                    request.args.get('visible') %}checked{% endif %}>
-            </div>
-
-            <div class="col-12 col-md-auto">
-                <button type="button" id="clear-filters" class="btn btn-secondary">Limpiar filtros</button>
-            </div>
-        </div>
-    </form>
-
-    <div id="result-count-and-csv" class="d-flex justify-content-between align-items-center mb-2">
-        <p id="result-number" class="lead mb-0"></p>
-        <div id="export-button-section" style="{{ 'display: block;' if is_admin() else 'display: none;' }}">
-            <button class="btn btn-success" style="margin: 10px 0px;">Exportar CSV</button>
-        </div>
-    </div>
-    <div class="row mt-3">
-        <div class="col-12" style="max-width: 90vw; margin: 0 auto;">
-            <div id="historic-sites-list" class="row g-3 align-content-start"></div>
-        </div>
-    </div>
-
+<div id="historic-sites-list" class="row g-3 align-content-start">
+  {{ skeleton_cards(6) }}
 </div>
 
-<div id="flash-container" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080;"></div>
-
-
-<nav aria-label="Paginación sitios históricos" class="mt-3" id="pagination-nav">
-    <ul class="pagination"></ul>
-</nav>
-
-<!-- div para window.alert -->
-<div id="flash-container" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080;"></div>
-
+{{ pagination_placeholder() }}
 {% endblock %}
 
 {% block scripts %}
-
 <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/scripts/choices.min.js"></script>
+<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pagination.js') }}"></script>
+<script src="{{ url_for('static', filename='js/filters.js') }}"></script>
+<script src="{{ url_for('static', filename='js/listing.js') }}"></script>
+
+{# La página inicial viaja por data-*, no interpolada dentro del <script>.
+   El autoescape de Jinja escapa a entidades HTML, que dentro de un bloque
+   <script> no se decodifican: dejaba pasar paréntesis y punto y coma. #}
+<div id="listing-config" data-page="{{ request.args.get('page', 1) | int }}" hidden></div>
 
 <script>
-    // Declarar como variable global explícita
-    window.exportButton = document.querySelector("#export-button-section button");
-    window.exportButton.style.display = "none";
-    window.exportButton.onclick = async () => {
+  (function () {
+    "use strict";
+
+    var CLEAR_URL = "{{ url_for('historic_sites.render_admin_sites') }}";
+    var tagsChoices = window.AdminFilters.initChoices("#filter-tags", {
+      removeItemButton: true,
+      placeholderValue: "Etiquetas",
+    });
+    var provinceChoices = window.AdminFilters.initChoices("#filter-province", {
+      placeholderValue: "Provincia",
+    });
+
+    function renderSite(hs) {
+      var E = window.AdminListing.el;
+      var row = window.AdminListing.cardRow;
+
+      var col = E("div", "col-12 col-md-6 col-xl-4");
+      var card = E("div", "admin-card h-100 d-flex flex-column");
+      var body = E("div", "p-3 flex-grow-1");
+
+      body.appendChild(E("h2", "h6 fw-bold mb-2", hs.site_name));
+      body.appendChild(row("Descripción", hs.short_description));
+      body.appendChild(row("Ubicación", hs.city + ", " + hs.province));
+      body.appendChild(row("Estado", hs.status));
+      body.appendChild(row("Registro", hs.registration_date));
+      body.appendChild(row("Visibilidad", hs.visible ? "Visible" : "No visible"));
+
+      var tags = E("p", "mb-0 mt-2 d-flex flex-wrap gap-1");
+      if (hs.tags && hs.tags.length) {
+        hs.tags.forEach(function (tag) {
+          tags.appendChild(E("span", "badge text-bg-secondary rounded-pill", tag));
+        });
+      } else {
+        tags.appendChild(E("span", "text-body-secondary small", "Sin etiquetas"));
+      }
+      body.appendChild(tags);
+
+      var footer = E("div", "p-3 pt-0 text-end");
+      var link = E("a", "btn btn-sm btn-outline-secondary", "Ver detalle");
+      link.href = "/sitios-historicos/detalle/" + encodeURIComponent(hs.id);
+      footer.appendChild(link);
+
+      card.appendChild(body);
+      card.appendChild(footer);
+      col.appendChild(card);
+      return col;
+    }
+
+    var listing = window.AdminListing.create({
+      formId: "filters-form",
+      containerId: "historic-sites-list",
+      paginationId: "pagination",
+      counterId: "result-number",
+      searchUrl: "/sitios-historicos/search",
+      historyUrl: "/sitios-historicos/explore",
+      itemsKey: "sites",
+      multiValue: ["tags"],
+      renderItem: renderSite,
+      errorMessage: "Ocurrió un error al cargar los sitios históricos.",
+      choices: function () {
+        return [tagsChoices, provinceChoices];
+      },
+      onEmpty: function (container) {
+        var wrapper = window.AdminListing.el("div", "col-12");
+        wrapper.innerHTML =
+          '<div class="text-center py-5">' +
+          '<i class="bi bi-inbox fs-1 text-body-secondary" aria-hidden="true"></i>' +
+          '<p class="h5 mt-2 mb-2">No se encontraron sitios históricos</p>' +
+          '<p class="text-body-secondary mb-3">Probá quitar algún filtro o crear el primer sitio.</p>' +
+          '<a href="' + CLEAR_URL + '" class="btn btn-outline-secondary">Limpiar filtros</a>' +
+          "</div>";
+        container.appendChild(wrapper);
+      },
+    });
+
+    var exportButton = document.getElementById("export-csv");
+    if (exportButton) {
+      exportButton.addEventListener("click", async function () {
         try {
+          exportButton.disabled = true;
+          exportButton.textContent = "Exportando…";
 
-            window.exportButton.disabled = true;
-            window.exportButton.textContent = "Exportando...";
+          var query = window.params ? window.params.toString() : "";
+          var response = await fetch("/sitios-historicos/admin/export-sites?" + query);
 
-            const response = await fetch(`/sitios-historicos/admin/export-sites?${window.params.toString()}`);
+          if (!response.ok) {
+            if (response.status === 403) throw new Error("No tenés permisos para exportar datos");
+            if (response.status === 401) throw new Error("Debés iniciar sesión para exportar datos");
+            if (response.status === 400) throw new Error("No hay datos para exportar");
+            throw new Error("Error del servidor");
+          }
 
-            if (!response.ok) {
-                if (response.status === 403) {
-                    throw new Error("No tienes permisos para exportar datos");
-                } else if (response.status === 401) {
-                    throw new Error("Debes iniciar sesión para exportar datos");
-                }
-                else if (response.status === 400) {
-                    throw new Error("No hay datos para exportar");
-                } else {
-                    throw new Error(`Error del servidor`);
-                }
-            }
-
-            window.location.href = `/sitios-historicos/admin/export-sites?${params.toString()}`;
-            window.alert("CSV exportado exitosamente", "success");
+          window.location.href = "/sitios-historicos/admin/export-sites?" + query;
+          window.notify("CSV exportado exitosamente", "success");
         } catch (error) {
-            console.error("Error al exportar CSV:", error);
-            window.alert(error.message, "danger");
+          console.error("Error al exportar CSV:", error);
+          window.notify(error.message, "danger");
         } finally {
-            window.exportButton.disabled = false;
-            window.exportButton.textContent = "Exportar CSV";
+          exportButton.disabled = false;
+          exportButton.textContent = "Exportar CSV";
         }
-    };
-</script>
-<script>
-    window.alert = function (message, type = "info") {
-        const container = document.getElementById("flash-container");
-        const alerta = document.createElement("div");
-
-        alerta.className = `alert alert-${type} alert-dismissible fade show`;
-        alerta.role = "alert";
-        alerta.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
-
-        container.appendChild(alerta);
-
-        // Se cierra solo después de 3 segundos
-        setTimeout(() => {
-            alerta.remove();
-        }, 3000);
-    };
-</script>
-<script>
-    renderHistoricSites = (data) => {
-        const container = document.getElementById("historic-sites-list");
-        container.innerHTML = "";
-
-        if (data.total === 0) {
-            window.exportButton.style.display = "none";
-
-            document.getElementById("result-number").innerText = '';
-
-            container.innerHTML = `
-                        <div class="col-12">
-                            <div class="alert alert-warning text-center">
-                                No se encontraron resultados
-                            </div>
-                        </div>`;
-            return;
-        }
-
-        {% if is_admin() %}
-        window.exportButton.style.display = "inline-block";
-        {% endif %}
-
-        if (data.total === 1) {
-            document.getElementById("result-number").innerText = `Se encontró 1 resultado.`;
-        }
-        else {
-            document.getElementById("result-number").innerText = `Se encontraron ${data.total} resultados.`;
-        }
-
-        data.sites.forEach(hs => {
-            const block = document.createElement("div");
-            block.className = "col-md-6 col-lg-4";
-            block.innerHTML = `
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-body">
-                                <h5 class="card-title">${hs.site_name}</h5>
-                                <p class="card-text"><strong>Descripción corta:</strong> ${hs.short_description}</p>
-                                <p class="card-text"><strong>Ciudad:</strong> ${hs.city}, <strong>Provincia:</strong> ${hs.province}</p>
-                                <p class="card-text"><strong>Estado de conservación:</strong> ${hs.status}</p>
-                                <p class="card-text"><strong>Fecha de registro:</strong> ${hs.registration_date}</p>
-                                <p class="card.text"><strong>Visibilidad:</strong> ${hs.visible ? 'Visible' : 'No Visible'}</p>
-                                <p class="card-text badge bg-info rounded-pill fs-6">${hs.tags && hs.tags.length
-                    ? hs.tags.map(tag => tag).join(', ')
-                    : 'Sin etiquetas'
-                }</p>
-                            </div>
-                            <div class="card-footer text-end">
-                                <a href="/sitios-historicos/detalle/${hs.id}" class="btn btn-sm btn-primary">
-                                    Ver Detalle
-                                </a>
-                            </div>
-                        </div>
-                    `;
-            container.appendChild(block);
-        });
+      });
     }
 
-    // Se encarga de mostrar la paginación y agregar listeners a los links de páginas para responder un cambio de página
-    function renderPagination(page, per_page, total) {
-        const pagination = document.querySelector('.pagination');
-        pagination.innerHTML = '';
-
-        if (page > 1) {
-            pagination.innerHTML += `<li class="page-item">
-                <a class="page-link" href="#" data-page="${page - 1}">Anterior</a>
-            </li>`;
-        }
-        pagination.innerHTML += `<li class="page-item disabled"><span class="page-link">Página ${page}</span></li>`;
-        if (total > page * per_page) {
-            pagination.innerHTML += `<li class="page-item">
-                <a class="page-link" href="#" data-page="${page + 1}">Siguiente</a>
-            </li>`;
-        }
-
-        // Agregar listener para los links de páginas
-        pagination.querySelectorAll('a[data-page]').forEach(link => {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                fetchSites(parseInt(this.dataset.page));
-            });
-        });
-    }
-
-    // Fetch que obtiene los sitios históricos según filtros, ordenammientos y página
-    function fetchSites(page = 1) {
-        // Toma los filtros y ordenamientos aplicados en el form y forma los query parameters de vuelta
-        const form = document.getElementById('filters-form');
-        const formData = new FormData(form);
-        const params = new URLSearchParams();
-        for (const [key, value] of formData.entries()) params.append(key, value);
-
-        const tags = formData.getAll('tags');
-        params.delete('tags'); // Elimina cualquier valor previo de 'tags'
-        params.append('tags', tags.length > 0 ? tags.join(',') : '');
-
-        // Verifica si el checkbox no fue presionado
-        if (!form.visible.checked) {
-            params.delete('visible');
-        }
-
-        params.append('page', page.toString());
-
-        window.params = params;
-
-        fetch(`/sitios-historicos/search?${params.toString()}`)
-            .then(response => {
-                if (!response.ok) {
-                    // Convierte la respuesta a JSON para obtener el mensaje de error
-                    return response.json().then(errData => {
-                        throw { status: response.status, message: errData.error };
-                    }).catch((e) => {
-                        // Captura el error en caso de que la respuesta no pueda ser convertida a JSON
-                        throw { status: response.status, message: e.message || 'Error ' + response.status };
-                    });
-                }
-                return response.json();
-            })
-            .then(data => {
-                // Muestra los sitios históricos
-                renderHistoricSites(data);
-
-                // Muestra la paginación y agrega listener para hacer fetch de sitios ante cambios de página
-                renderPagination(data.page || 1, data.per_page || 25, data.total || 0);
-                window.history.replaceState({}, '', `/sitios-historicos/explore?${params.toString()}`);
-            })
-            .catch(error => {
-                console.log('Error fetching historic sites:', error);
-                let msg = 'Ocurrió un error al cargar los sitios históricos.';
-
-                if (error.status === 400 && error.message) {
-                    error.message.includes("date") ?
-                        msg = 'La fecha de fin no puede ser anterior a la fecha de inicio.' :
-                        msg = 'El formato de los filtros enviados es inválido';
-                }
-
-                // Elimina conteo de resultados ante error
-                document.getElementById("result-number").innerText = "";
-
-                // Muestra mensaje de error
-                document.getElementById("historic-sites-list").innerHTML = `
-            <div class="col-12">
-              <div class="alert alert-danger text-center">
-                ${msg}
-              </div>
-            </div>`;
-            });
-    }
-
-    // Visualización de sitios históricos según filtros al apretar Buscar
-    document.getElementById("filters-form").addEventListener('submit', function (event) {
-        event.preventDefault();
-        fetchSites(1);
-    })
-
-    // Visualización inicial de todos los sitios históricos al cargar la página
-    document.addEventListener("DOMContentLoaded", function () {
-        let page = {{ request.args.get('page', 1)
-    }};
-    fetchSites(page);
-    })
-
-    document.getElementById("clear-filters").addEventListener('click', function () {
-        const form = document.getElementById('filters-form');
-        form.reset();
-
-        // Reestablecer manualmente los valores de los inputs y selects
-        form.querySelectorAll('input[type="search"], input[type="text"], input[type="date"]').forEach(input => {
-            input.value = '';
-        });
-        form.querySelectorAll('select').forEach(select => {
-            select.selectedIndex = 0;
-        });
-        form.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-            checkbox.checked = false;
-        });
-
-        // Limpiar selección múltiple de tags
-        const tagsSelect = form.querySelector('#tags');
-        for (const option of tagsSelect.options) {
-            option.selected = false;
-        }
-        if (tagsSelect.choices) {
-            tagsSelect.choices.removeActiveItems();
-        }
-
-        // Destruir y reinicializar Choices.js para los selects
-        const tagsElement = document.getElementById('tags');
-        if (tagsElement.choices) {
-            tagsElement.choices.destroy();
-        }
-        new Choices(tagsElement, {
-            removeItemButton: true,
-            searchEnabled: true,
-            placeholderValue: 'Etiquetas',
-            noResultsText: 'No se encontraron resultados'
-        });
-
-        const provinceElement = document.getElementById('province');
-        if (provinceElement.choices) {
-            provinceElement.choices.destroy();
-        }
-        new Choices(provinceElement, {
-            searchEnabled: true,
-            shouldSort: false,
-            itemSelectText: '',
-            noResultsText: 'No se encontraron resultados',
-            placeholderValue: 'Provincia'
-        });
-
-        fetchSites(1);
-    });
-
-    // Configura Choices.js para el select de tags
-    document.addEventListener('DOMContentLoaded', function () {
-        // Resetear las elecciones en Choices.js
-        const tagsChoices = document.querySelector('#tags').choices;
-        if (tagsChoices) tagsChoices.clearStore();
-
-        const provinceChoices = document.querySelector('#province').choices;
-        if (provinceChoices) provinceChoices.clearStore();
-
-        new Choices('#tags', {
-            removeItemButton: true,
-            searchEnabled: true,
-            placeholderValue: 'Etiquetas',
-            noResultsText: 'No se encontraron resultados'
-        });
-
-        new Choices('#province', {
-            searchEnabled: true,
-            shouldSort: false,
-            itemSelectText: '',
-            noResultsText: 'No se encontraron resultados',
-            placeholderValue: 'Provincia'
-        });
-    });
+    var config = document.getElementById("listing-config");
+    listing.fetchPage(parseInt(config.dataset.page, 10) || 1);
+  })();
 </script>
 {% endblock %}

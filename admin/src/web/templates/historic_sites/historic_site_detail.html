@@ -1,330 +1,215 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header, confirm_modal %}
+{% from "_macros/pagination.html" import pagination_placeholder %}
 
-{% block title %}Detalle Sitio Histórico{% endblock %}
-{% block head %}
-{{ super() }}
-<style>
-    body {
-        background-color: #f8f9fa;
-        min-height: 100vh;
-    }
+{% block title %}Detalle del sitio histórico{% endblock %}
 
-    .main-container {
-        display: flex;
-        gap: 20px;
-        height: 90vh;
-        padding: 20px;
-    }
-
-    #historic-site-detail {
-        width: 400px;
-        flex-shrink: 0;
-        padding: 15px;
-        border-radius: 8px;
-        background-color: #f9f9f9;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    }
-
-    #logs-list {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 20px;
-        max-height: 70vh;
-        overflow-y: auto;
-        padding-right: 10px;
-    }
-
-    .log-block {
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        padding: 16px;
-        background-color: #fff;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        transition: transform 0.2s;
-        break-inside: avoid;
-        margin-bottom: 20px;
-    }
-
-    .historic-site-block {
-        border: 1px solid #ccc;
-        padding: 16px;
-        max-block-size: 150px;
-    }
-
-    /* Responsive */
-    @media (max-width: 992px) {
-        .main-container {
-            flex-direction: column;
-            height: auto;
-        }
-
-        #historic-site-detail {
-            width: 100%;
-        }
-
-        #logs-list {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-
-    @media (max-width: 576px) {
-        #logs-list {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
-{% endblock %}
 {% block content %}
+<div class="row g-4">
+  <div class="col-12 col-xl-5">
+    <div id="historic-site-detail" class="admin-card p-4">
+      <div class="skeleton skeleton-text w-75 mb-3"></div>
+      <div class="skeleton skeleton-text"></div>
+      <div class="skeleton skeleton-text"></div>
+      <div class="skeleton skeleton-text w-50"></div>
+    </div>
+  </div>
 
-<div class="main-container">
-    <div id="historic-site-detail">
-        <!-- Contenido cargado por JavaScript -->
-    </div>
-    {% if is_editor_or_admin() %}
-    <div id="log-container">
-        <h3>Historial de Cambios</h3>
-        <div id="logs-list">
-            <!-- Logs cargados por JavaScript -->
-        </div>
-        <br><br>
-        <div class="pagination">
-            <button id="prev-btn" class="btn btn-sm btn-outline-primary" disabled>Anterior</button>
-            <span class="page-info mx-2" id="page-info">Página 1 de 1</span>
-            <button id="next-btn" class="btn btn-sm btn-outline-primary" disabled>Siguiente</button>
-        </div>
-    </div>
-    {% endif %}
+  {% if is_editor_or_admin() %}
+  <div class="col-12 col-xl-7">
+    <h2 class="h5 mb-3">Historial de cambios</h2>
+    <div id="logs-list" class="row g-3"></div>
+    {{ pagination_placeholder('logs-pagination') }}
+  </div>
+  {% endif %}
 </div>
-<div id="flash-container" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080;"></div>
+
+{% if is_admin() %}
+{{ confirm_modal('delete-site-modal', 'Eliminar sitio histórico',
+                 '¿Seguro que querés eliminar este sitio? La acción no se puede deshacer.') }}
+{% endif %}
 {% endblock %}
+
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pagination.js') }}"></script>
 <script>
-    window.alert = function (message, type = "info") {
-        const container = document.getElementById("flash-container");
-        const alerta = document.createElement("div");
+  (function () {
+    "use strict";
 
-        alerta.className = `alert alert-${type} alert-dismissible fade show`;
-        alerta.role = "alert";
-        alerta.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
+    var CAN_EDIT = {{ 'true' if is_editor_or_admin() else 'false' }};
+    var CAN_DELETE = {{ 'true' if is_admin() else 'false' }};
+    var LIST_URL = "{{ url_for('historic_sites.render_admin_sites') }}";
+    var LOGS_PER_PAGE = 25;
 
-        container.appendChild(alerta);
+    var siteId = window.location.pathname.split("/").pop();
+    var detail = document.getElementById("historic-site-detail");
+    var logsList = document.getElementById("logs-list");
+    var allLogs = [];
 
-        // Se cierra solo después de 3 segundos
-        setTimeout(() => {
-            alerta.remove();
-        }, 3000);
-    };
-</script>
-<script>
-    let currentPage = 1;
-    const logsPerPage = 25;
-    let allLogs = [];
-    let siteId = 0;
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
 
-    // Function to display logs for the current page
-    function displayLogsPage() {
-        const container = document.getElementById("logs-list");
-        container.innerHTML = '';
+    function row(label, value) {
+      var p = el("p", "mb-1");
+      p.appendChild(el("strong", null, label + ": "));
+      p.appendChild(document.createTextNode(value === undefined || value === null ? "—" : String(value)));
+      return p;
+    }
 
-        const startIndex = (currentPage - 1) * logsPerPage;
-        const endIndex = startIndex + logsPerPage;
-        const logsToShow = allLogs.slice(startIndex, endIndex);
+    function renderDetail(json) {
+      var site = json.historic_site;
+      detail.innerHTML = "";
 
-        if (logsToShow.length === 0) {
-            container.innerHTML = '<p class="text-center text-muted">No hay registros para mostrar</p>';
-            return;
+      detail.appendChild(el("h1", "h4 mb-3", site.site_name));
+      detail.appendChild(row("Descripción corta", site.short_description));
+      detail.appendChild(row("Descripción larga", site.long_description));
+      detail.appendChild(row("Ubicación", site.city + ", " + site.province));
+      detail.appendChild(row("Coordenadas", site.latitude + ", " + site.longitude));
+      detail.appendChild(row("Categoría", json.category));
+      detail.appendChild(row("Estado de conservación", json.state));
+      detail.appendChild(row("Inauguración", site.inauguration_year));
+      detail.appendChild(row("Visibilidad", site.visible ? "Visible" : "Oculto"));
+
+      var tagsBlock = el("p", "mt-3 mb-0 d-flex flex-wrap gap-1 align-items-center");
+      tagsBlock.appendChild(el("strong", null, "Etiquetas: "));
+      var tagsList = el("span", "d-flex flex-wrap gap-1");
+      tagsList.id = "site-tags-list";
+      tagsBlock.appendChild(tagsList);
+      detail.appendChild(tagsBlock);
+
+      if (CAN_EDIT || CAN_DELETE) {
+        var actions = el("div", "d-flex flex-wrap gap-2 mt-4");
+        if (CAN_EDIT) {
+          var edit = el("a", "btn btn-primary", "Editar sitio");
+          edit.href = "/sitios-historicos/admin/editar-sitio/" + encodeURIComponent(siteId);
+          actions.appendChild(edit);
         }
+        if (CAN_DELETE) {
+          var remove = el("button", "btn btn-outline-danger", "Eliminar sitio");
+          remove.type = "button";
+          remove.dataset.bsToggle = "modal";
+          remove.dataset.bsTarget = "#delete-site-modal";
+          actions.appendChild(remove);
+        }
+        detail.appendChild(actions);
+      }
 
-        // Crear elementos para cada log
-        logsToShow.forEach(log => {
-            const block = document.createElement("div");
-            block.className = "card log-block";
+      loadTags();
+    }
 
-            block.innerHTML = `
-            <div class="card-body">
-                <h5 class="card-title">${log.log_date}</h5>
-                <p class="card-text"><strong>Acción:</strong> ${log.action_type}</p>
-                <p class="card-text"><strong>Usuario:</strong>${log.user_email}</p>
-            </div>
-        `;
+    function loadTags() {
+      fetch("/sitios-historicos/tags/site-tags/" + encodeURIComponent(siteId))
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (tags) {
+          var list = document.getElementById("site-tags-list");
+          if (!list) return;
+          list.innerHTML = "";
 
-            container.appendChild(block);
+          if (Array.isArray(tags) && tags.length) {
+            tags.forEach(function (tag) {
+              list.appendChild(el("span", "badge text-bg-secondary rounded-pill", tag.name || tag));
+            });
+          } else {
+            list.appendChild(el("span", "text-body-secondary", "Sin etiquetas asignadas"));
+          }
+        })
+        .catch(function (error) {
+          console.error("Error al cargar etiquetas:", error);
         });
-
-        // Update pagination info
-        const totalPages = Math.ceil(allLogs.length / logsPerPage);
-        document.getElementById('page-info').textContent =
-            `Página ${currentPage} de ${totalPages}`;
-
-        // Enable/disable buttons
-        document.getElementById('prev-btn').disabled = currentPage <= 1;
-        document.getElementById('next-btn').disabled = currentPage >= totalPages;
     }
 
-    // Function to go to previous page
-    function goToPrevPage() {
-        if (currentPage > 1) {
-            currentPage--;
-            displayLogsPage();
-        }
+    function renderLogsPage(page) {
+      if (!logsList) return;
+      logsList.innerHTML = "";
+
+      var start = (page - 1) * LOGS_PER_PAGE;
+      var pageLogs = allLogs.slice(start, start + LOGS_PER_PAGE);
+
+      if (!pageLogs.length) {
+        logsList.innerHTML =
+          '<p class="text-body-secondary text-center py-4">No hay registros para mostrar.</p>';
+        return;
+      }
+
+      pageLogs.forEach(function (log) {
+        var col = el("div", "col-12 col-md-6");
+        var card = el("div", "admin-card p-3 h-100");
+        card.appendChild(el("p", "fw-bold mb-1", log.log_date));
+        card.appendChild(row("Acción", log.action_type));
+        card.appendChild(row("Usuario", log.user_email));
+        col.appendChild(card);
+        logsList.appendChild(col);
+      });
+
+      window.renderPagination(
+        "logs-pagination",
+        { page: page, perPage: LOGS_PER_PAGE, total: allLogs.length },
+        renderLogsPage
+      );
     }
 
-    // Function to go to next page
-    function goToNextPage() {
-        const totalPages = Math.ceil(allLogs.length / logsPerPage);
-        if (currentPage < totalPages) {
-            currentPage++;
-            displayLogsPage();
+    fetch("/sitios-historicos/get-site/" + encodeURIComponent(siteId))
+      .then(function (response) { return response.json(); })
+      .then(function (json) {
+        if (json.error) {
+          detail.innerHTML = '<p class="text-danger mb-0">' + json.error + "</p>";
+          return;
         }
-    }
+        renderDetail(json);
+      })
+      .catch(function (error) {
+        console.error("Error al cargar el detalle:", error);
+        detail.innerHTML = '<p class="text-danger mb-0">Error al cargar el detalle del sitio.</p>';
+      });
 
-    // When DOM is loaded
-    document.addEventListener("DOMContentLoaded", function () {
-        const pathParts = window.location.pathname.split('/');
-        siteId = pathParts[pathParts.length - 1];
-
-        const nextBtn = document.getElementById("next-btn");
-        const prevBtn = document.getElementById("prev-btn");
-
-        if (nextBtn) {
-            nextBtn.addEventListener("click", goToNextPage);
-        }
-
-        if (prevBtn) {
-            prevBtn.addEventListener("click", goToPrevPage);
-        }
-
-        if (!siteId) {
-            document.getElementById("historic-site-detail").innerHTML =
-                "<p class='text-danger'>Error: No se proporcionó ID del sitio</p>";
+    if (logsList) {
+      fetch("/sitios-historicos/logs/get-all/" + encodeURIComponent(siteId))
+        .then(function (response) { return response.json(); })
+        .then(function (json) {
+          if (json.error) {
+            logsList.innerHTML = '<p class="text-danger">' + json.error + "</p>";
             return;
-        }
-
-        // Fetch site details
-        fetch(`/sitios-historicos/get-site/${siteId}`, { method: 'GET' })
-            .then(response => response.json())
-            .then(json => {
-                const container = document.getElementById("historic-site-detail");
-
-                if (json.error) {
-                    container.innerHTML = `<p class="text-danger">${json.error}</p>`;
-                    return;
-                }
-                container.innerHTML = `
-                        <div class="mb-4">
-                            <h3 class="text-primary">${json.historic_site.site_name}</h3>
-                            <hr>
-                            <p><strong>Descripción corta:</strong> ${json.historic_site.short_description}</p>
-                            <p><strong>Descripción larga:</strong> ${json.historic_site.long_description}</p>
-                            <p><strong>Ciudad:</strong> ${json.historic_site.city}, <strong>Provincia:</strong> ${json.historic_site.province}</p>
-                            <p><strong>Coordenadas:</strong> ${json.historic_site.latitude}, ${json.historic_site.longitude}</p>
-                            <p><strong>Categoría:</strong> ${json.category}</p>
-                            <p><strong>Estado:</strong> ${json.state}</p>
-                            <p><strong>Año de inauguración:</strong> ${json.historic_site.inauguration_year}</p>
-                            <p><strong>Visible:</strong> ${json.historic_site.visible ? 'Sí' : 'No'}</p>
-                        </div>
-                        <div id="site-tags-container" class="mb-4">
-                            <strong>Etiquetas:</strong>
-                            <div id="site-tags-list" style="display:inline-block; margin-left:8px;">
-                                <!-- Etiquetas del sitio se cargarán aquí -->
-                            </div>
-                        </div>
-                        {% if is_editor_or_admin() %}
-                        <div class="d-grid gap-2 d-md-flex justify-content-md-start">
-                            <a id="edit-site-link" href="/sitios-historicos/admin/editar-sitio/${siteId}" class="btn btn-primary">
-                                Editar Sitio
-                            </a>
-                        </div>
-                        {% endif %}
-                        <br>
-                        {% if is_admin() %}
-                            <div class="d-grid gap-2 d-md-flex justify-content-md-start" onclick=deleteSite()>
-                                <a id="delete-site-btn" class="btn btn-danger">
-                                    Eliminar Sitio
-                                </a>
-                            </div>
-                        {% endif %}
-                    `;
-
-
-                fetch(`/sitios-historicos/tags/site-tags/${siteId}`, { method: 'GET' })
-                    .then(response => {
-                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                        return response.json();
-                    })
-                    .then(tagsData => {
-                        const tagsList = document.getElementById('site-tags-list');
-                        if (!tagsList) return console.warn('No tags list element found');
-
-                        // Clear any placeholder content inside the tags list only
-                        tagsList.innerHTML = '';
-
-                        if (Array.isArray(tagsData) && tagsData.length > 0) {
-                            tagsData.forEach(tag => {
-                                const span = document.createElement('span');
-                                span.className = 'badge bg-info me-1 mb-1';
-                                span.textContent = tag.name || tag;
-                                tagsList.appendChild(span);
-                            });
-                        } else {
-                            tagsList.innerHTML = `<span class="text-muted">No hay etiquetas asignadas</span>`;
-                        }
-                    })
-                    .catch(err => {
-                        console.error('Error al cargar etiquetas:', err);
-                        const tagsContainer = document.getElementById('site-tags-container');
-                        if (tagsContainer) tagsContainer.innerHTML = `<span class="text-danger">Error al cargar etiquetas</span>`;
-                    });
-            })
-            .catch(err => {
-                console.error("Error al cargar detalle:", err);
-                document.getElementById("historic-site-detail").innerHTML =
-                    "<p class='text-danger'>Error al cargar el detalle.</p>";
-            });
-
-        // Fetch logs
-        fetch(`/sitios-historicos/logs/get-all/${siteId}`, { method: "GET" })
-            .then(response => response.json())
-            .then(json => {
-                if (json.error) {
-                    document.getElementById("logs-list").innerHTML =
-                        `<p class="text-danger">${json.error}</p>`;
-                    return;
-                }
-
-                allLogs = json;
-                displayLogsPage();
-            })
-            .catch(err => {
-                console.error("Error al cargar logs:", err);
-                document.getElementById("logs-list").innerHTML =
-                    "<p class='text-danger'>Error al cargar los registros.</p>";
-            });
-
-    });
-
-    function deleteSite() {
-        if (confirm('¿Seguro que quieres eliminar este sitio?')) {
-            fetch('/sitios-historicos/delete-site', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: siteId })
-            })
-                .then(response => {
-                    if (response.ok) {
-                        alert('Sitio histórico eliminado exitosamente. Redirigiendo...');
-                        setTimeout(() => {
-                            window.location.href = '/sitios-historicos/admin/';
-                        }, 2500);
-                    } else {
-                        response.json().then(data => alert(data.error || 'Error al eliminar', 'danger'));
-                    }
-                });
-        }
+          }
+          allLogs = json;
+          renderLogsPage(1);
+        })
+        .catch(function (error) {
+          console.error("Error al cargar los registros:", error);
+          logsList.innerHTML = '<p class="text-danger">Error al cargar los registros.</p>';
+        });
     }
 
+    var deleteModal = document.getElementById("delete-site-modal");
+    if (deleteModal) {
+      document.getElementById("delete-site-modal-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        fetch("/sitios-historicos/delete-site", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: siteId }),
+        })
+          .then(function (response) {
+            if (!response.ok) {
+              return response.json().then(function (body) {
+                throw new Error(body.error || "Error al eliminar");
+              });
+            }
+            window.location.href = LIST_URL;
+          })
+          .catch(function (error) {
+            bootstrap.Modal.getInstance(deleteModal).hide();
+            window.notify(error.message, "danger");
+          });
+      });
+    }
+  })();
 </script>
 {% endblock %}

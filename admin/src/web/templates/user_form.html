@@ -1,53 +1,46 @@
 {% extends "layout.html" %}
-{% block title %}{{ action }} Usuario{% endblock %}
+{% from "_macros/ui.html" import page_header %}
+{% from "_macros/forms.html" import field, select, submit_row %}
+
+{% set editing = action != 'Nuevo' %}
+
+{% block title %}{{ 'Editar usuario' if editing else 'Crear usuario' }}{% endblock %}
 
 {% block content %}
-<h2>{{ action }} Usuario</h2>
-<form method="POST">
-    {% if action == "Nuevo" %}
-    <label>Email:</label>
-    <input type="email" name="email" class="form-control" required><br>
+{{ page_header('Editar usuario' if editing else 'Crear usuario',
+               user.email if editing else 'Se genera una contraseña inicial automáticamente.') }}
 
-    <label>Nombre:</label>
-    <input type="text" name="nombre" class="form-control" required><br>
+<div class="admin-card p-4 measure">
+  <form method="POST">
+    {{ field('email', 'Correo electrónico', type='email',
+             value=user.email if editing else '', required=True,
+             invalid_message='Ingresá un correo electrónico válido.') }}
 
-    <label>Apellido:</label>
-    <input type="text" name="apellido" class="form-control" required><br>
-    {% else %}
-    <label>Email:</label>
-    <input type="email" name="email" class="form-control" value="{{ user.email }}" required><br>
+    {{ field('nombre', 'Nombre', value=user.nombre if editing else '', required=True) }}
+    {{ field('apellido', 'Apellido', value=user.apellido if editing else '', required=True) }}
 
-    <label>Nombre:</label>
-    <input type="text" name="nombre" class="form-control" value="{{ user.nombre }}" required><br>
+    {{ select('rol', 'Rol',
+              [('PUBLICO', 'Usuario público'), ('EDITOR', 'Editor'), ('ADMIN', 'Administrador')],
+              selected=user.rol.name if editing and user.rol else 'PUBLICO', required=True) }}
 
-    <label>Apellido:</label>
-    <input type="text" name="apellido" class="form-control" value="{{ user.apellido }}" required><br>
-
-    <div class="form-check">
-        {% if user and (user.rol == RolUsuario.ADMIN or user.system_admin) %}
-        <input type="checkbox" name="activo" id="activo" class="form-check-input"
-               checked disabled>
-        <label class="form-check-label" for="activo">
-            Activo
-            <small class="text-muted">(Los administradores no pueden ser bloqueados)</small>
-        </label>
-        <!-- Campo oculto para mantener el valor activo=true -->
-        <input type="hidden" name="activo" value="on">
-        {% else %}
-        <input type="checkbox" name="activo" id="activo" class="form-check-input"
-               {% if user and user.activo %}checked{% endif %}>
+    {% if editing %}
+      {% set bloqueable = not (user.rol == RolUsuario.ADMIN or user.system_admin) %}
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="activo" id="activo"
+               {{ 'checked' if user.activo or not bloqueable }}
+               {{ 'disabled' if not bloqueable }}
+               {% if not bloqueable %}aria-describedby="activo-help"{% endif %}>
         <label class="form-check-label" for="activo">Activo</label>
+        {% if not bloqueable %}
+        <div id="activo-help" class="form-text">Los administradores no pueden ser bloqueados.</div>
+        {# El checkbox deshabilitado no se envía; este campo conserva el valor. #}
+        <input type="hidden" name="activo" value="on">
         {% endif %}
-    </div><br>
+      </div>
     {% endif %}
 
-    <label>Rol:</label>
-    <select name="rol" class="form-control" required>
-        <option value="PUBLICO" {% if user and user.rol == RolUsuario.PUBLICO %}selected{% endif %}>Usuario público</option>
-        <option value="EDITOR" {% if user and user.rol == RolUsuario.EDITOR %}selected{% endif %}>Editor</option>
-        <option value="ADMIN" {% if user and user.rol == RolUsuario.ADMIN %}selected{% endif %}>Administrador</option>
-    </select><br>
-
-    <button type="submit" class="btn btn-primary">Guardar</button>
-</form>
+    {{ submit_row('Guardar cambios' if editing else 'Crear usuario',
+                  cancel_href=url_for('user.list_users')) }}
+  </form>
+</div>
 {% endblock %}

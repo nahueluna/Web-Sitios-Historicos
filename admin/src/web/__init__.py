@@ -27,6 +27,7 @@ from src.web.api.tags import tags_api
 from src.core.bcrypt import bcrypt
 from flask_cors import CORS
 from src.web.storage import storage
+from src.web import constants
 from src.web import context_processors
 from src.core.models.auth import count_usuarios
 from src.core.models.historic_sites import count_historic_sites
@@ -135,6 +136,16 @@ def create_app(env='development', static_folder='../../static'):
     app.jinja_env.globals['is_system_admin'] = is_system_admin
     app.jinja_env.globals['is_admin'] = is_admin
     app.jinja_env.globals['is_editor_or_admin'] = is_editor_or_admin
+
+    # Constantes de dominio disponibles en las plantillas
+    app.jinja_env.globals['PROVINCIAS'] = constants.PROVINCIAS
+    app.jinja_env.globals['ORDER_DIRECTIONS'] = constants.ORDER_DIRECTIONS
+
+    # Formato de fecha único en todo el panel. Antes cada pantalla elegía el
+    # suyo: %Y-%m-%d %H:%M:%S en usuarios, %d/%m/%Y %H:%M:%S en reseñas.
+    @app.template_filter('fecha')
+    def formato_fecha(valor, formato='%d/%m/%Y %H:%M'):
+        return valor.strftime(formato) if valor else '—'
 
     # Navegación, usuario actual y año, inyectados en cada render
     context_processors.register(app)

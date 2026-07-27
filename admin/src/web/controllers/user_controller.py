@@ -16,34 +16,33 @@ bp_user = Blueprint("user", __name__, url_prefix="/usuarios")
 @role_required([RolUsuario.ADMIN])
 @block_admin_maintenance
 def list_users(_session_user):
+    # Los nombres de los query params están en inglés, como en el resto del
+    # panel. Antes esta pantalla era la única que usaba pagina/por_pagina/
+    # activo/rol/orden, y el filtro de activo viajaba como "SI"/"NO".
     email = request.args.get("email")
-    activo = request.args.get("activo")
-    rol = request.args.get("rol")
-    orden = request.args.get("orden", "desc")
-    pagina = int(request.args.get("pagina", 1))
+    active = request.args.get("active")
+    role = request.args.get("role")
+    order_dir = request.args.get("order_dir", "desc")
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = 10
 
-    # Convertir activo a boolean si viene
-    if activo == "SI":
-        activo = True
-    elif activo == "NO":
-        activo = False
-    else:
-        activo = None
+    active_filter = {"true": True, "false": False}.get(active)
 
     usuarios, total = buscar_usuarios(
         email=email,
-        activo=activo,
-        rol=rol,
-        orden=orden,
-        pagina=pagina,
+        activo=active_filter,
+        rol=role,
+        orden=order_dir,
+        pagina=page,
+        por_pagina=per_page,
     )
 
     return render_template(
         "user_list.html",
         usuarios=usuarios,
         total=total,
-        pagina=pagina,
-        por_pagina=10
+        page=page,
+        per_page=per_page,
     )
 
 # Limpiar filtros aplicados al listado
@@ -133,9 +132,10 @@ def delete_user(_session_user, usuario_id):
         try:
             eliminar_usuario(usuario_id)
             flash(f"Usuario {usuario.email} eliminado exitosamente", "success")
-            return redirect(url_for("user.list_users"))
         except ValueError as e:
             flash(str(e), "error")
-            return redirect(url_for("user.list_users"))
-    
-    return render_template("user_confirm_delete.html", user=usuario)
+        return redirect(url_for("user.list_users"))
+
+    # La confirmación se hace en un modal desde el listado, igual que en
+    # etiquetas y reseñas, en vez de en una pantalla propia.
+    return redirect(url_for("user.list_users"))

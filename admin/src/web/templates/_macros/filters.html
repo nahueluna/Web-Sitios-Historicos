@@ -1,0 +1,128 @@
+{# Toolbar de filtros de los listados.
+
+   Reemplaza cuatro implementaciones divergentes (sitios, reseñas, etiquetas
+   y usuarios). En móvil los filtros se colapsan dentro de un <details> con
+   un contador de filtros activos, para que no ocupen la pantalla entera
+   antes de mostrar un solo resultado. #}
+
+{# Cuenta los filtros con valor, ignorando paginación y orden. #}
+{% macro _active_count(ignore=('page', 'per_page', 'order_by', 'order_dir')) %}
+{%- set ns = namespace(n=0) -%}
+{%- for key, value in request.args.items(multi=True) -%}
+  {%- if key not in ignore and value -%}{%- set ns.n = ns.n + 1 -%}{%- endif -%}
+{%- endfor -%}
+{{- ns.n -}}
+{% endmacro %}
+
+
+{% macro filter_toolbar(id='filters-form', method=None, action=None,
+                        submit_label='Buscar', clear_href=None) %}
+{% set count = _active_count()|trim|int %}
+<details class="admin-card mb-4 filter-toolbar" {{ 'open' if count == 0 }}>
+  <summary class="p-3 d-flex align-items-center gap-2">
+    <i class="bi bi-funnel" aria-hidden="true"></i>
+    <span class="fw-bold">Filtros</span>
+    {% if count %}
+    <span class="badge text-bg-primary rounded-pill">{{ count }}</span>
+    <span class="visually-hidden">{{ count }} filtro{{ 's' if count != 1 }} activo{{ 's' if count != 1 }}</span>
+    {% endif %}
+  </summary>
+
+  <form id="{{ id }}" class="p-3 pt-0 border-top"
+        {% if method %}method="{{ method }}"{% endif %}
+        {% if action %}action="{{ action }}"{% endif %}>
+    <div class="row g-3 align-items-end">
+      {{ caller() }}
+
+      <div class="col-12 col-sm-auto d-flex gap-2 ms-sm-auto">
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        {% if clear_href %}
+        <a href="{{ clear_href }}" class="btn btn-outline-secondary">Limpiar</a>
+        {% else %}
+        <button type="button" id="clear-filters" class="btn btn-outline-secondary">Limpiar</button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</details>
+{% endmacro %}
+
+
+{# --- Campos individuales de la toolbar ---
+   Todos declaran un label con texto real. Antes varios usaban
+   <label class="visually-hidden"></label> vacío, que deja al input sin
+   nombre accesible. #}
+
+{% macro text_filter(name, label, type='search', placeholder=None, width='auto') %}
+<div class="col-12 col-sm-6 col-lg-{{ width }}">
+  <label for="filter-{{ name }}" class="form-label">{{ label }}</label>
+  <input type="{{ type }}" class="form-control" id="filter-{{ name }}" name="{{ name }}"
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         value="{{ request.args.get(name, '') }}">
+</div>
+{% endmacro %}
+
+
+{# `options` acepta strings, pares (valor, texto) u objetos del modelo, en
+   cuyo caso se indican value_attr y label_attr. #}
+{% macro select_filter(name, label, options, placeholder=None, default=None,
+                       multiple=False, width='auto', value_attr=None, label_attr=None) %}
+{% set current = request.args.get(name, default) %}
+<div class="col-12 col-sm-6 col-lg-{{ width }}">
+  <label for="filter-{{ name }}" class="form-label">{{ label }}</label>
+  <select class="form-select" id="filter-{{ name }}" name="{{ name }}" {{ 'multiple' if multiple }}>
+    {% if placeholder is not none %}<option value="">{{ placeholder }}</option>{% endif %}
+    {% for option in options %}
+      {% if value_attr %}
+        {% set value = option | attr(value_attr) %}
+        {% set text = option | attr(label_attr or value_attr) %}
+      {% elif option is string %}
+        {% set value = option %}
+        {% set text = option %}
+      {% else %}
+        {% set value = option[0] %}
+        {% set text = option[1] %}
+      {% endif %}
+      {% if multiple %}
+      <option value="{{ value }}" {{ 'selected' if value|string in request.args.getlist(name) }}>{{ text }}</option>
+      {% else %}
+      <option value="{{ value }}" {{ 'selected' if current is not none and value|string == current|string }}>{{ text }}</option>
+      {% endif %}
+    {% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+
+{% macro date_range_filter(from_name='date_from', to_name='date_to',
+                           legend='Rango de fechas') %}
+<div class="col-12 col-lg-auto">
+  <fieldset>
+    <legend class="form-label float-none">{{ legend }}</legend>
+    <div class="d-flex gap-2 align-items-center">
+      <div>
+        <label for="filter-{{ from_name }}" class="visually-hidden">Desde</label>
+        <input type="date" class="form-control" id="filter-{{ from_name }}" name="{{ from_name }}"
+               value="{{ request.args.get(from_name, '') }}" aria-label="Desde">
+      </div>
+      <span class="text-body-secondary" aria-hidden="true">–</span>
+      <div>
+        <label for="filter-{{ to_name }}" class="visually-hidden">Hasta</label>
+        <input type="date" class="form-control" id="filter-{{ to_name }}" name="{{ to_name }}"
+               value="{{ request.args.get(to_name, '') }}" aria-label="Hasta">
+      </div>
+    </div>
+  </fieldset>
+</div>
+{% endmacro %}
+
+
+{% macro checkbox_filter(name, label, value='true') %}
+<div class="col-12 col-sm-auto">
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" id="filter-{{ name }}" name="{{ name }}"
+           value="{{ value }}" {{ 'checked' if request.args.get(name) }}>
+    <label class="form-check-label" for="filter-{{ name }}">{{ label }}</label>
+  </div>
+</div>
+{% endmacro %}

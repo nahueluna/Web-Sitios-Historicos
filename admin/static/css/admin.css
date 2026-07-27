@@ -434,6 +434,10 @@ body {
   margin-bottom: 0.5rem;
 }
 
+.skeleton-input {
+  height: 2.25rem;
+}
+
 @keyframes skeleton-shimmer {
   from {
     background-position: 200% 0;
@@ -456,6 +460,61 @@ body {
   right: 1rem;
   z-index: 1090;
   max-width: min(24rem, calc(100vw - 2rem));
+}
+
+/* ---- Miniaturas de imágenes en los formularios de sitio ---- */
+.image-thumb {
+  width: 160px;
+  cursor: grab;
+}
+
+.image-thumb-preview {
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  display: block;
+}
+
+/* ---- Celda de tabla que trunca texto largo ---- */
+.cell-truncate {
+  max-width: 300px;
+}
+
+/* ---- Listas de permisos con scroll propio ---- */
+.permissions-scroll {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* ---- Toolbar de filtros colapsable ---- */
+.filter-toolbar > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.filter-toolbar > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-toolbar > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease-in-out;
+}
+
+.filter-toolbar[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-toolbar > summary::after {
+    transition: none;
+  }
 }
 
 /* ---- Mapa (Leaflet) ---- */

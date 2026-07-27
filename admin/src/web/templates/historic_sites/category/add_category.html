@@ -1,79 +1,63 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header %}
+{% from "_macros/forms.html" import field, submit_row %}
+
+{% block title %}Crear categoría{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <h2 class="mb-4">Agregar una Categoría</h2>
+{{ page_header('Crear categoría') }}
 
-    <form id="category-form" class="mb-3">
-        <div class="mb-3">
-            <label for="category" class="form-label">Nombre de la Categoría:</label>
-            <input type="text" class="form-control" id="category" name="category" required>
-        </div>
-        <button type="submit" class="btn btn-primary">Crear Categoría</button>
-    </form>
+<div class="admin-card p-4 measure">
+  <form id="category-form" class="needs-validation" novalidate>
+    {{ field('category', 'Nombre de la categoría', required=True,
+             attrs='maxlength="100" autofocus') }}
 
-    <div>
-        <a href="{{ url_for('historic_sites.render_admin_categories') }}" class="btn btn-secondary">
-            Cancelar
-        </a>
-    </div>
+    {{ submit_row('Crear', cancel_href=url_for('historic_sites.render_admin_categories')) }}
+  </form>
 </div>
-<div id="flash-container" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080;"></div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script>
-    window.alert = function (message, type = "info") {
-        const container = document.getElementById("flash-container");
-        const alerta = document.createElement("div");
+  (function () {
+    "use strict";
 
-        alerta.className = `alert alert-${type} alert-dismissible fade show`;
-        alerta.role = "alert";
-        alerta.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        `;
+    var REDIRECT_URL = "{{ url_for('historic_sites.render_admin_categories') }}";
+    var form = document.getElementById("category-form");
 
-        container.appendChild(alerta);
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
 
-        // Se cierra solo después de 3 segundos
-        setTimeout(() => {
-            alerta.remove();
-        }, 3000);
-    };
-</script>
-<script>
-    document.getElementById('category-form').addEventListener('submit', function (e) {
-        e.preventDefault();
+      if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        return;
+      }
 
-        const categoryName = document.getElementById('category').value;
+      var submitButton = form.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
 
-        fetch("/sitios-historicos/category/add-category", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                category: categoryName
-            })
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Error en la respuesta del servidor');
-                }
-                return response.json();
-            })
-            .then(data => {
-                console.log('Categoría creada exitosamente:', data);
-                alert('Categoría creada exitosamente. Redirigiendo...', "success");
-                setTimeout(() => {
-                    window.location.href = "{{ url_for('historic_sites.render_admin_categories') }}";
-                }, 2000);
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error al crear la categoría', "danger");
+      fetch("/sitios-historicos/category/add-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category: document.getElementById("category").value }),
+      })
+        .then(function (response) {
+          if (!response.ok) {
+            return response.json().then(function (body) {
+              throw new Error(body.error || "Error en la respuesta del servidor");
             });
+          }
+          return response.json();
+        })
+        .then(function () {
+          window.location.href = REDIRECT_URL;
+        })
+        .catch(function (error) {
+          submitButton.disabled = false;
+          window.notify("Error al crear la categoría: " + error.message, "danger");
+        });
     });
+  })();
 </script>
 {% endblock %}

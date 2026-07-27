@@ -1,26 +1,37 @@
-<div class="col">
-    <div class="card">
-        <div style="max-height: 400px; overflow-y: auto;">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">#</th>
-                        <th scope="col">Nombre del Permiso</th>
-                        <th scope="col">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for perm in role.permissions %}
-                    <tr>
-                        <th scope="row">{{ loop.index }}</th>
-                        <td>{{ perm }}</td>
-                        <td>
-                            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#removePermissionModal-{{ role.id }}-{{ loop.index }}">Eliminar</button>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+{# Permisos asignados a un rol. El contador decorativo de la primera columna
+   se eliminó: era un <th scope="row"> que no encabezaba nada y solo agregaba
+   ruido para los lectores de pantalla. #}
+<div class="table-responsive permissions-scroll">
+  <table class="table table-hover align-middle mb-0">
+    <caption class="visually-hidden">Permisos del rol {{ role.name }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Permiso</th>
+        <th scope="col" class="text-end">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for perm in role.permissions %}
+      <tr>
+        <td><code>{{ perm }}</code></td>
+        <td class="text-end">
+          <button type="button" class="btn btn-sm btn-outline-danger"
+                  data-bs-toggle="modal" data-bs-target="#remove-permission-modal"
+                  data-role-id="{{ role.id }}" data-role-name="{{ role.name }}"
+                  data-permission="{{ perm }}">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            Quitar
+            <span class="visually-hidden">el permiso {{ perm }} del rol {{ role.name }}</span>
+          </button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="2" class="text-body-secondary text-center py-4">
+          Este rol no tiene permisos asignados.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>

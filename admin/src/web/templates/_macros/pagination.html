@@ -1,0 +1,55 @@
+{# Paginación server-side.
+
+   Reemplaza cinco implementaciones (dos en JS idénticas, una en cliente y
+   dos en Jinja con nombres de parámetro distintos). Todas mostraban
+   "Anterior · Página N · Siguiente" sin total de páginas ni salto a la
+   primera/última: el usuario no sabía cuánto faltaba. #}
+
+{# Los filtros a propagar se pasan como keyword args extra; Jinja los expone
+   en la variable implícita `kwargs` (no se pueden declarar en la firma). #}
+{% macro pagination(page, per_page, total, endpoint) %}
+{% set pages = ((total / per_page) | round(0, 'ceil') | int) if per_page else 1 %}
+{% if total %}
+<nav aria-label="Paginación" class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-4">
+  <p class="text-body-secondary small mb-0">
+    {{ total }} resultado{{ 's' if total != 1 }} · página {{ page }} de {{ pages }}
+  </p>
+
+  {% if pages > 1 %}
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item {{ 'disabled' if page <= 1 }}">
+      <a class="page-link" href="{{ url_for(endpoint, page=1, **kwargs) }}"
+         aria-label="Primera página" {{ 'tabindex=-1 aria-disabled=true' if page <= 1 }}>
+        <span aria-hidden="true">&laquo;</span>
+      </a>
+    </li>
+    <li class="page-item {{ 'disabled' if page <= 1 }}">
+      <a class="page-link" href="{{ url_for(endpoint, page=page-1, **kwargs) }}"
+         {{ 'tabindex=-1 aria-disabled=true' if page <= 1 }}>Anterior</a>
+    </li>
+    <li class="page-item disabled">
+      <span class="page-link">{{ page }} / {{ pages }}</span>
+    </li>
+    <li class="page-item {{ 'disabled' if page >= pages }}">
+      <a class="page-link" href="{{ url_for(endpoint, page=page+1, **kwargs) }}"
+         {{ 'tabindex=-1 aria-disabled=true' if page >= pages }}>Siguiente</a>
+    </li>
+    <li class="page-item {{ 'disabled' if page >= pages }}">
+      <a class="page-link" href="{{ url_for(endpoint, page=pages, **kwargs) }}"
+         aria-label="Última página" {{ 'tabindex=-1 aria-disabled=true' if page >= pages }}>
+        <span aria-hidden="true">&raquo;</span>
+      </a>
+    </li>
+  </ul>
+  {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+
+{# Contenedor para la paginación que arma el JS en los listados por fetch.
+   El markup lo genera pagination.js con la misma estructura de arriba. #}
+{% macro pagination_placeholder(id='pagination') %}
+<nav id="{{ id }}" aria-label="Paginación"
+     class="d-flex flex-wrap gap-2 justify-content-between align-items-center mt-4"></nav>
+{% endmacro %}

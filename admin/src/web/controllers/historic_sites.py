@@ -37,8 +37,11 @@ historic_sites_bp = Blueprint('historic_sites', __name__, url_prefix='/sitios-hi
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def render_index(_user):
-    tags = get_all_tags()
-    return render_template('/historic_sites/index.html', tags=tags)
+    return render_template(
+        '/historic_sites/index.html',
+        tags=get_all_tags(),
+        states=list_states(),
+    )
 
 @historic_sites_bp.route('/detalle/<int:id>') # Renderiza html
 @block_admin_maintenance
@@ -199,8 +202,14 @@ def render_admin_management(_user):
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 @block_admin_maintenance
 def render_admin_sites(_user):
-    tags = get_all_tags()
-    return render_template('/historic_sites/index.html', tags=tags)
+    # Los estados de conservación salen de la base, que es la única fuente de
+    # verdad. Antes el filtro los tenía hardcodeados mientras el formulario de
+    # alta los traía por fetch desde /state/get-all.
+    return render_template(
+        '/historic_sites/index.html',
+        tags=get_all_tags(),
+        states=list_states(),
+    )
 
 @historic_sites_bp.route('/admin/agregar-sitio') # 
 @block_admin_maintenance

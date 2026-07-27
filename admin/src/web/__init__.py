@@ -27,6 +27,12 @@ from src.web.api.tags import tags_api
 from src.core.bcrypt import bcrypt
 from flask_cors import CORS
 from src.web.storage import storage
+from src.web import context_processors
+from src.core.models.auth import count_usuarios
+from src.core.models.historic_sites import count_historic_sites
+from src.core.models.review import count_reviews
+from src.core.models.review.review import ReviewStatus
+from src.core.models.search import count_tags
 
 
 session = Session()
@@ -67,11 +73,42 @@ def create_app(env='development', static_folder='../../static'):
 
 
     @app.route('/')
-    def home():  # return render_index()
-        if is_authenticated():
-            return render_template('home.html')
-        else:
+    def home():
+        if not is_authenticated():
             return redirect(url_for("auth.login"))
+
+        # Métricas del panel de inicio. Cada bloque se consulta solo si el
+        # usuario tiene acceso a esa sección, para no gastar consultas en
+        # datos que después no se muestran.
+        metrics = []
+        if is_editor_or_admin():
+            metrics.append({
+                "label": "Sitios históricos",
+                "value": count_historic_sites(),
+                "icon": "bi-bank",
+                "endpoint": "historic_sites.render_admin_sites",
+            })
+            metrics.append({
+                "label": "Reseñas pendientes",
+                "value": count_reviews(ReviewStatus.PENDING),
+                "icon": "bi-chat-square-text",
+                "endpoint": "review.render_index",
+            })
+            metrics.append({
+                "label": "Etiquetas",
+                "value": count_tags(),
+                "icon": "bi-tags",
+                "endpoint": "tags.view_tags",
+            })
+        if is_admin():
+            metrics.append({
+                "label": "Usuarios activos",
+                "value": count_usuarios(activos_only=True),
+                "icon": "bi-people",
+                "endpoint": "user.list_users",
+            })
+
+        return render_template('home.html', metrics=metrics)
 
     @app.route('/healthz')
     def healthz():
@@ -93,13 +130,14 @@ def create_app(env='development', static_folder='../../static'):
     app.register_error_handler(500, error.internal_server_error)
     app.register_error_handler(405, error.method_not_allowed)
 
-    # Registrar funciones globales para templates
+    # Funciones globales disponibles en todas las plantillas
     app.jinja_env.globals['is_authenticated'] = is_authenticated
     app.jinja_env.globals['is_system_admin'] = is_system_admin
-
-    ## Funciones globales que usa juani
     app.jinja_env.globals['is_admin'] = is_admin
     app.jinja_env.globals['is_editor_or_admin'] = is_editor_or_admin
+
+    # Navegación, usuario actual y año, inyectados en cada render
+    context_processors.register(app)
 
     app.register_blueprint(historic_sites_bp)
     app.register_blueprint(tags_bp)

@@ -114,3 +114,11 @@ def remove_review(review_id):
         return True
 
     return False
+
+
+def count_reviews(status: ReviewStatus | None = None) -> int:
+    """Cantidad de reseñas, opcionalmente filtradas por estado."""
+    query = db.session.query(func.count(Review.id))
+    if status is not None:
+        query = query.filter(Review.status == status)
+    return query.scalar() or 0

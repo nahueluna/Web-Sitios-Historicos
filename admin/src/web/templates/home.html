@@ -1,7 +1,51 @@
 {% extends "layout.html" %}
 
-{% block title %}Home{% endblock %}
+{% block title %}Inicio{% endblock %}
 
 {% block content %}
-    <h2>Bienvenido a la Administración de Sitios</h2>
+<div class="page-header">
+    <div>
+        <h1>Hola, {{ current_user.nombre }}</h1>
+        <p class="page-header-subtitle">Resumen del sistema de sitios históricos.</p>
+    </div>
+</div>
+
+{% if metrics %}
+<div class="row g-3 mb-4">
+    {% for metric in metrics %}
+    <div class="col-6 col-lg-3">
+        <a href="{{ url_for(metric.endpoint) }}" class="admin-card p-3 h-100 d-block text-body">
+            <span class="d-flex align-items-center gap-2 text-body-secondary mb-2">
+                <i class="bi {{ metric.icon }}" aria-hidden="true"></i>
+                <span class="small">{{ metric.label }}</span>
+            </span>
+            <span class="h3 fw-bold mb-0 d-block">{{ metric.value }}</span>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<h2 class="h5 mb-3">Accesos rápidos</h2>
+<div class="d-flex flex-wrap gap-2">
+    {% if is_editor_or_admin() %}
+    <a href="{{ url_for('historic_sites.render_site_form') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Crear sitio histórico
+    </a>
+    <a href="{{ url_for('review.render_index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-chat-square-text" aria-hidden="true"></i> Moderar reseñas
+    </a>
+    <a href="{{ url_for('tags.show_add_tag_form') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-tag" aria-hidden="true"></i> Crear etiqueta
+    </a>
+    {% endif %}
+    {% if is_admin() %}
+    <a href="{{ url_for('historic_sites.render_category_form') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-collection" aria-hidden="true"></i> Crear categoría
+    </a>
+    <a href="{{ url_for('user.new_user') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-person-plus" aria-hidden="true"></i> Crear usuario
+    </a>
+    {% endif %}
+</div>
 {% endblock %}

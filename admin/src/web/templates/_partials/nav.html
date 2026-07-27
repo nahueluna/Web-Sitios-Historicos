@@ -1,0 +1,22 @@
+{# Menú del panel. Se invoca desde la sidebar de escritorio y desde el
+   offcanvas móvil, para que agregar un ítem sea un solo cambio (en
+   context_processors._nav_sections). #}
+{% macro nav_menu(sections, id_prefix='') %}
+<ul class="nav flex-column gap-1">
+  {% for section in sections %}
+    {% if section.label %}
+      <li class="admin-nav-section" aria-hidden="true">{{ section.label }}</li>
+    {% endif %}
+    {% for item in section["items"] %}
+      <li class="nav-item">
+        <a class="nav-link{{ ' active' if item.active }}"
+           href="{{ url_for(item.endpoint) }}"
+           {% if item.active %}aria-current="page"{% endif %}>
+          <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+          <span>{{ item.label }}</span>
+        </a>
+      </li>
+    {% endfor %}
+  {% endfor %}
+</ul>
+{% endmacro %}

@@ -12,6 +12,25 @@
   </a>
 {% endcall %}
 
+{% if nuevas_credenciales %}
+{# Contraseña generada: se muestra una sola vez, en un panel que no se cierra
+   solo. Antes viajaba dentro del texto de un flash. #}
+<div class="alert alert-success d-flex gap-3 align-items-start" role="alert">
+  <i class="bi bi-key fs-4 flex-shrink-0" aria-hidden="true"></i>
+  <div>
+    <p class="fw-bold mb-1">Contraseña inicial de {{ nuevas_credenciales.email }}</p>
+    <p class="mb-1">
+      <code class="user-select-all fs-6">{{ nuevas_credenciales.password }}</code>
+    </p>
+    <p class="mb-0 small">
+      Anotala y entregala por un canal seguro: no se vuelve a mostrar.
+    </p>
+  </div>
+  <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"
+          aria-label="Cerrar"></button>
+</div>
+{% endif %}
+
 {% call filter_toolbar(method='get', action=url_for('user.list_users'),
                        clear_href=url_for('user.list_users')) %}
   {{ text_filter('email', 'Email', placeholder='Buscar por email…', width=4) }}

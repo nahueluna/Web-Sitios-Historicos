@@ -14,7 +14,7 @@
 {{ page_header('Crear sitio histórico') }}
 
 <div class="admin-card p-4 measure-wide">
-  <form id="historic-site-form" class="needs-validation" novalidate>
+  <form id="historic-site-form" class="needs-validation" novalidate data-custom-submit="true">
     {{ site_fields() }}
 
     <div class="mb-3">
@@ -44,7 +44,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/scripts/choices.min.js"></script>
-<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
 <script src="{{ url_for('static', filename='js/site-map.js') }}"></script>
 <script src="{{ url_for('static', filename='js/site-form.js') }}"></script>

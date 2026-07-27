@@ -15,7 +15,7 @@ def permission_required(permission_name):
             
             # Utilizar la función has_permission del usuario que maneja toda la lógica
             if not user.has_permission(permission_name):
-                flash("No tienes permiso para acceder a esta página", "error")
+                flash("No tienes permiso para acceder a esta página", "danger")
                 return redirect(url_for('home.index'))
             
             return f(*args, **kwargs)
@@ -32,14 +32,14 @@ def system_admin_required(f):
         # 2. Obtener el usuario desde la base de datos
         user = get_usuario_by_email(user_email)
         if not user:
-            flash("Usuario no encontrado. Por favor, inicia sesión nuevamente.", "error")
+            flash("Usuario no encontrado. Por favor, inicia sesión nuevamente.", "danger")
             return redirect(url_for('auth.login'))
         
         # 3. Verificar que sea un administrador del sistema
         # El método de arriba cumple la misma función con has_permission del usuario
         # Por claridad utilizo éste
         if not user.is_system_admin():
-            flash("No tienes permisos para acceder a esta página. Solo administradores del sistema.", "error")
+            flash("No tienes permisos para acceder a esta página. Solo administradores del sistema.", "danger")
             abort(403)
         
         return f(*args, **kwargs)

@@ -82,33 +82,10 @@
       });
   }
 
-  /**
-   * Valida el formulario y mueve el foco al primer campo con error.
-   * Antes solo se mostraba un aviso global sin decir qué campo fallaba.
-   *
-   * @returns {boolean} true si es válido.
-   */
-  function validate(form) {
-    if (form.checkValidity()) return true;
-
-    form.classList.add("was-validated");
-    var firstInvalid = form.querySelector(":invalid");
-    if (firstInvalid) {
-      firstInvalid.focus();
-      var label = form.querySelector('label[for="' + firstInvalid.id + '"]');
-      window.notify(
-        label
-          ? 'Revisá el campo "' + label.textContent.trim().replace(/\s*\*$/, "") + '".'
-          : "Revisá los campos obligatorios.",
-        "warning"
-      );
-    }
-    return false;
-  }
-
   window.AdminSiteForm = {
     fillSelect: fillSelect,
     loadCatalogs: loadCatalogs,
-    validate: validate,
+    // La validación es la misma para todos los formularios del panel.
+    validate: window.AdminForms.validate,
   };
 })();

@@ -54,7 +54,6 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/scripts/choices.min.js"></script>
-<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pagination.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
 <script src="{{ url_for('static', filename='js/listing.js') }}"></script>
@@ -111,7 +110,7 @@
       title.appendChild(stars);
       body.appendChild(title);
 
-      body.appendChild(row("Fecha", r.inserted_at));
+      body.appendChild(row("Fecha", window.AdminListing.formatDate(r.inserted_at)));
       body.appendChild(row("Usuario", r.user.email));
       body.appendChild(row("Contenido", r.content));
 
@@ -171,16 +170,11 @@
       choices: function () {
         return [siteChoices];
       },
-      onEmpty: function (container) {
-        var wrapper = window.AdminListing.el("div", "col-12");
-        wrapper.innerHTML =
-          '<div class="text-center py-5">' +
-          '<i class="bi bi-chat-square-text fs-1 text-body-secondary" aria-hidden="true"></i>' +
-          '<p class="h5 mt-2 mb-2">No se encontraron reseñas</p>' +
-          '<p class="text-body-secondary mb-3">Probá quitar algún filtro.</p>' +
-          '<a href="' + CLEAR_URL + '" class="btn btn-outline-secondary">Limpiar filtros</a>' +
-          "</div>";
-        container.appendChild(wrapper);
+      empty: {
+        icon: "bi-chat-square-text",
+        title: "No se encontraron reseñas",
+        message: "Probá quitar algún filtro.",
+        actionHref: CLEAR_URL,
       },
       onRendered: function () {
         window.scrollTo(0, 0);

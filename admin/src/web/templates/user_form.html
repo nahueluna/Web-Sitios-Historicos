@@ -11,7 +11,7 @@
                user.email if editing else 'Se genera una contraseña inicial automáticamente.') }}
 
 <div class="admin-card p-4 measure">
-  <form method="POST">
+  <form method="POST" class="needs-validation" novalidate>
     {{ field('email', 'Correo electrónico', type='email',
              value=user.email if editing else '', required=True,
              invalid_message='Ingresá un correo electrónico válido.') }}

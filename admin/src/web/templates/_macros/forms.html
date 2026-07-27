@@ -1,6 +1,11 @@
 {# Campos de formulario. Todos generan label asociado por `for`, marca de
    obligatorio y contenedor de validación, que antes faltaban en la mitad
-   de las pantallas. #}
+   de las pantallas.
+
+   El `.invalid-feedback` lleva id y `role="alert"`, y se referencia siempre
+   desde `aria-describedby`: mientras está oculto (`display:none`) los
+   lectores de pantalla lo ignoran, así que no hace falta alternar el
+   atributo cuando el campo pasa a inválido. #}
 
 {# Opciones de un <select>. `options` acepta strings, pares (valor, texto) u
    objetos del modelo, en cuyo caso se indican value_attr y label_attr. #}
@@ -37,10 +42,10 @@
          value="{{ value if value is not none else '' }}"
          {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
          {% if required %}required{% endif %}
-         {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}
+         aria-describedby="{% if help %}{{ field_id }}-help {% endif %}{{ field_id }}-error"
          {{ attrs|safe }}>
   {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
-  <div class="invalid-feedback">{{ invalid_message }}</div>
+  <div id="{{ field_id }}-error" class="invalid-feedback" role="alert">{{ invalid_message }}</div>
 </div>
 {% endmacro %}
 
@@ -55,9 +60,9 @@
   <textarea class="form-control" id="{{ field_id }}" name="{{ name }}" rows="{{ rows }}"
             {% if required %}required{% endif %}
             {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
-            {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>{{ value if value is not none else '' }}</textarea>
+            aria-describedby="{% if help %}{{ field_id }}-help {% endif %}{{ field_id }}-error">{{ value if value is not none else '' }}</textarea>
   {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
-  <div class="invalid-feedback">{{ invalid_message }}</div>
+  <div id="{{ field_id }}-error" class="invalid-feedback" role="alert">{{ invalid_message }}</div>
 </div>
 {% endmacro %}
 
@@ -72,11 +77,11 @@
   </label>
   <select class="form-select" id="{{ field_id }}" name="{{ name }}"
           {% if required %}required{% endif %}
-          {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>
+          aria-describedby="{% if help %}{{ field_id }}-help {% endif %}{{ field_id }}-error">
     {{ select_options(options, selected, placeholder) }}
   </select>
   {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
-  <div class="invalid-feedback">{{ invalid_message }}</div>
+  <div id="{{ field_id }}-error" class="invalid-feedback" role="alert">{{ invalid_message }}</div>
 </div>
 {% endmacro %}
 

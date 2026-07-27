@@ -95,11 +95,17 @@
 
         <main id="contenido" class="admin-main p-3 p-lg-4">
             {% block flashes %}
+            {# Los mensajes del servidor usan el mismo toast que los del
+               cliente (toast.js los levanta al cargar). Antes eran un bloque
+               estático arriba del contenido, sin cierre ni auto-dismiss, que
+               empujaba la página hacia abajo al aparecer. #}
             {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-            {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
+            <div id="server-flashes" hidden>
+                {% for category, message in messages %}
+                <div data-flash-category="{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
             {% endif %}
             {% endwith %}
             {% endblock %}
@@ -118,6 +124,12 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
+
+    <!-- Notificaciones y validación de formularios: los necesita cualquier
+         pantalla, así que se cargan acá y no en cada template. -->
+    <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+
     {% block scripts %}
     {% endblock %}
 </body>

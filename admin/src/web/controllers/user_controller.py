@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 # Modelos
 from src.core.models.auth import RolUsuario
 # Servicios de usuario
@@ -43,6 +43,9 @@ def list_users(_session_user):
         total=total,
         page=page,
         per_page=per_page,
+        # Credenciales del usuario recién creado: se muestran una sola vez y
+        # se descartan de la sesión al leerlas.
+        nuevas_credenciales=session.pop("nuevas_credenciales", None),
     )
 
 # Limpiar filtros aplicados al listado
@@ -64,11 +67,18 @@ def new_user(_session_user):
 
         try:
             usuario, password_plano = crear_usuario(email, nombre, apellido, rol)
-            # mostramos la contraseña generada al usuario
-            flash(f"Usuario creado con éxito. La contraseña es: {password_plano}", "success")
+            # B-07: la contraseña no va en el flash. Los flashes se muestran
+            # como toasts que se cierran solos a los 4 segundos y, además,
+            # quedaban en la sesión hasta el siguiente render. Va en un panel
+            # persistente del listado que se descarta al leerse una vez.
+            session["nuevas_credenciales"] = {
+                "email": usuario.email,
+                "password": password_plano,
+            }
+            flash("Usuario creado con éxito.", "success")
             return redirect(url_for("user.list_users"))
         except EmailExistente:
-            flash(f"El email {email} ya se encuentra registrado", "error")
+            flash(f"El email {email} ya se encuentra registrado", "danger")
             return render_template("user_form.html", action="Nuevo")
 
     return render_template("user_form.html", action="Nuevo")
@@ -81,12 +91,12 @@ def new_user(_session_user):
 def update_user(_session_user, usuario_id):
     usuario = get_usuario_by_id(usuario_id)
     if not usuario:
-        flash("Usuario no encontrado", "error")
+        flash("Usuario no encontrado", "danger")
         return redirect(url_for("user.list_users"))
     
     # Verificar si es system admin
     if usuario.system_admin:
-        flash("No se puede modificar un usuario System Admin", "error")
+        flash("No se puede modificar un usuario System Admin", "danger")
         return redirect(url_for("user.list_users"))
     
     if request.method == "POST":
@@ -100,14 +110,14 @@ def update_user(_session_user, usuario_id):
                 activo="activo" in request.form
             )
             if not usuario:
-                flash("Usuario no encontrado", "error")
+                flash("Usuario no encontrado", "danger")
                 return redirect(url_for("user.list_users"))
             
             flash("Usuario actualizado exitosamente", "success")
             return redirect(url_for("user.list_users"))
         except ValueError as e:
             # Capturar el error de intentar bloquear un administrador
-            flash(str(e), "error")
+            flash(str(e), "danger")
             return render_template("user_form.html", action="Actualizar", user=usuario, RolUsuario=RolUsuario)
     
     return render_template("user_form.html", action="Actualizar", user=usuario, RolUsuario=RolUsuario)
@@ -120,12 +130,12 @@ def update_user(_session_user, usuario_id):
 def delete_user(_session_user, usuario_id):
     usuario = get_usuario_by_id(usuario_id)
     if not usuario:
-        flash("Usuario no encontrado", "error")
+        flash("Usuario no encontrado", "danger")
         return redirect(url_for("user.list_users"))
     
     # Verificar si es system admin antes de mostrar el formulario
     if usuario.system_admin:
-        flash("No se puede eliminar un usuario System Admin", "error")
+        flash("No se puede eliminar un usuario System Admin", "danger")
         return redirect(url_for("user.list_users"))
     
     if request.method == "POST":
@@ -133,7 +143,7 @@ def delete_user(_session_user, usuario_id):
             eliminar_usuario(usuario_id)
             flash(f"Usuario {usuario.email} eliminado exitosamente", "success")
         except ValueError as e:
-            flash(str(e), "error")
+            flash(str(e), "danger")
         return redirect(url_for("user.list_users"))
 
     # La confirmación se hace en un modal desde el listado, igual que en

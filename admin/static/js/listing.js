@@ -22,12 +22,58 @@
     return node;
   }
 
+  /**
+   * Formatea una fecha de la API como dd/mm/aaaa hh:mm, igual que el filtro
+   * Jinja `fecha`. Los listados por fetch imprimían el string crudo, así que
+   * la misma fecha se veía distinta según si la pantalla era SSR o no.
+   */
+  function formatDate(value) {
+    if (!value) return "—";
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return String(value);
+
+    function pad(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+    return (
+      pad(date.getDate()) + "/" + pad(date.getMonth() + 1) + "/" + date.getFullYear() +
+      " " + pad(date.getHours()) + ":" + pad(date.getMinutes())
+    );
+  }
+
   /** Párrafo "Etiqueta: valor" de una tarjeta. */
   function cardRow(label, value) {
     var p = el("p", "card-text mb-1");
     p.appendChild(el("strong", null, label + ": "));
     p.appendChild(document.createTextNode(value === undefined || value === null ? "—" : String(value)));
     return p;
+  }
+
+  /**
+   * Estado vacío accionable, con el mismo markup que la macro `empty_state`.
+   *
+   * @param {Object} options {icon, title, message, actionHref, actionLabel}.
+   */
+  function emptyState(options) {
+    var wrapper = el("div", "col-12");
+    var box = el("div", "text-center py-5");
+
+    var icon = el("i", "bi " + (options.icon || "bi-inbox") + " fs-1 text-body-secondary");
+    icon.setAttribute("aria-hidden", "true");
+    box.appendChild(icon);
+
+    box.appendChild(el("p", "h5 mt-2 mb-2", options.title));
+    if (options.message) {
+      box.appendChild(el("p", "text-body-secondary mb-3", options.message));
+    }
+    if (options.actionHref) {
+      var action = el("a", "btn btn-outline-secondary", options.actionLabel || "Limpiar filtros");
+      action.href = options.actionHref;
+      box.appendChild(action);
+    }
+
+    wrapper.appendChild(box);
+    return wrapper;
   }
 
   /**
@@ -42,7 +88,7 @@
    * @param {function} config.renderItem  (item) => HTMLElement de la tarjeta.
    * @param {string[]} [config.multiValue] Campos de selección múltiple.
    * @param {boolean} [config.skipEmpty]  Omitir filtros vacíos en la query.
-   * @param {function} [config.onEmpty]   (container) => void, estado vacío.
+   * @param {Object} [config.empty]       Opciones del estado vacío.
    * @param {function} [config.onRendered] (data) => void.
    */
   function createListing(config) {
@@ -119,11 +165,9 @@
 
       if (!data.total) {
         setCounter("");
-        if (config.onEmpty) {
-          config.onEmpty(container);
-        } else {
-          showMessage("No se encontraron resultados", "warning");
-        }
+        container.appendChild(
+          emptyState(config.empty || { title: "No se encontraron resultados" })
+        );
         return;
       }
 
@@ -152,5 +196,11 @@
     return { fetchPage: fetchPage, el: el, cardRow: cardRow };
   }
 
-  window.AdminListing = { create: createListing, el: el, cardRow: cardRow };
+  window.AdminListing = {
+    create: createListing,
+    el: el,
+    cardRow: cardRow,
+    formatDate: formatDate,
+    emptyState: emptyState,
+  };
 })();

@@ -49,7 +49,6 @@
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/scripts/choices.min.js"></script>
-<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/pagination.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
 <script src="{{ url_for('static', filename='js/listing.js') }}"></script>
@@ -122,16 +121,11 @@
       choices: function () {
         return [tagsChoices, provinceChoices];
       },
-      onEmpty: function (container) {
-        var wrapper = window.AdminListing.el("div", "col-12");
-        wrapper.innerHTML =
-          '<div class="text-center py-5">' +
-          '<i class="bi bi-inbox fs-1 text-body-secondary" aria-hidden="true"></i>' +
-          '<p class="h5 mt-2 mb-2">No se encontraron sitios históricos</p>' +
-          '<p class="text-body-secondary mb-3">Probá quitar algún filtro o crear el primer sitio.</p>' +
-          '<a href="' + CLEAR_URL + '" class="btn btn-outline-secondary">Limpiar filtros</a>' +
-          "</div>";
-        container.appendChild(wrapper);
+      empty: {
+        icon: "bi-inbox",
+        title: "No se encontraron sitios históricos",
+        message: "Probá quitar algún filtro o crear el primer sitio.",
+        actionHref: CLEAR_URL,
       },
     });
 

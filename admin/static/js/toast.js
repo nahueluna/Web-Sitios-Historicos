@@ -19,6 +19,16 @@
     info: "bi-info-circle",
   };
 
+  // Las categorías de flash() del servidor no coinciden con las clases de
+  // Bootstrap: "error" no existe como variante y "message" es el default de
+  // Flask cuando no se pasa categoría.
+  var ALIASES = { error: "danger", message: "info", primary: "info" };
+
+  function normalize(type) {
+    type = ALIASES[type] || type;
+    return ICONS[type] ? type : "info";
+  }
+
   function container() {
     var el = document.getElementById(CONTAINER_ID);
     if (!el) {
@@ -41,7 +51,7 @@
    * @param {number} [timeout] ms antes de cerrarse solo; 0 la deja fija.
    */
   function notify(message, type, timeout) {
-    type = type || "info";
+    type = normalize(type);
     // Los errores no se auto-cierran: el usuario tiene que poder leerlos.
     if (timeout === undefined) {
       timeout = type === "danger" ? 0 : 4000;
@@ -81,6 +91,29 @@
     }
 
     return toast;
+  }
+
+  /**
+   * Convierte los flash() del servidor en toasts.
+   *
+   * El layout los emite como nodos ocultos y no como un <script> con el texto
+   * interpolado: los mensajes incluyen emails, nombres de rol y mensajes de
+   * excepción, así que pueden traer comillas que romperían el literal JS.
+   */
+  function hydrateServerFlashes() {
+    var host = document.getElementById("server-flashes");
+    if (!host) return;
+
+    Array.prototype.forEach.call(host.children, function (node) {
+      notify(node.textContent.trim(), node.dataset.flashCategory);
+    });
+    host.remove();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hydrateServerFlashes);
+  } else {
+    hydrateServerFlashes();
   }
 
   window.notify = notify;

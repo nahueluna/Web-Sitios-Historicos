@@ -43,7 +43,7 @@
               {{ 'Activado' if flag.is_active else 'Desactivado' }}
             </button>
           </td>
-          <td class="text-nowrap text-body-secondary small">{{ flag.updated_at or '—' }}</td>
+          <td class="text-nowrap text-body-secondary small">{{ flag.updated_at | fecha }}</td>
           <td class="text-body-secondary small">{{ flag.updated_by_email or '—' }}</td>
           <td class="text-end">
             <button type="button" class="btn btn-sm btn-outline-secondary edit-flag"
@@ -51,8 +51,8 @@
                     data-flag-name="{{ flag.name }}"
                     data-description="{{ flag.description or '' }}"
                     data-maintenance-message="{{ flag.maintenance_message or '' }}"
-                    data-inserted-at="{{ flag.inserted_at or '' }}"
-                    data-updated-at="{{ flag.updated_at or '' }}"
+                    data-inserted-at="{{ flag.inserted_at | fecha }}"
+                    data-updated-at="{{ flag.updated_at | fecha }}"
                     data-updated-by="{{ flag.updated_by_email or '—' }}">
               <i class="bi bi-pencil" aria-hidden="true"></i>
               Editar
@@ -78,7 +78,7 @@
         <h2 class="modal-title fs-5" id="edit-flag-modal-label">Editar feature flag</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
-      <form id="edit-flag-form" class="needs-validation" novalidate>
+      <form id="edit-flag-form" class="needs-validation" novalidate data-custom-submit="true">
         <div class="modal-body">
           <input type="hidden" id="edit-flag-id">
 
@@ -160,7 +160,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script>
   (function () {
     "use strict";
@@ -178,8 +177,8 @@
         document.getElementById("edit-flag-name").value = data.flagName;
         document.getElementById("edit-description").value = data.description;
         document.getElementById("edit-maintenance-message").value = data.maintenanceMessage;
-        document.getElementById("view-inserted-at").textContent = data.insertedAt || "No disponible";
-        document.getElementById("view-updated-at").textContent = data.updatedAt || "No disponible";
+        document.getElementById("view-inserted-at").textContent = data.insertedAt;
+        document.getElementById("view-updated-at").textContent = data.updatedAt;
         document.getElementById("view-updated-by").textContent = data.updatedBy;
         editForm.classList.remove("was-validated");
         editModal.show();

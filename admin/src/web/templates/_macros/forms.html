@@ -86,18 +86,6 @@
 {% endmacro %}
 
 
-{% macro checkbox(name, label, checked=False, value='true', help=None, id=None) %}
-{% set field_id = id or name %}
-<div class="form-check mb-3">
-  <input class="form-check-input" type="checkbox" id="{{ field_id }}" name="{{ name }}"
-         value="{{ value }}" {{ 'checked' if checked }}
-         {% if help %}aria-describedby="{{ field_id }}-help"{% endif %}>
-  <label class="form-check-label" for="{{ field_id }}">{{ label }}</label>
-  {% if help %}<div id="{{ field_id }}-help" class="form-text">{{ help }}</div>{% endif %}
-</div>
-{% endmacro %}
-
-
 {# Fila de acciones al pie de un formulario. La primaria va primero. #}
 {% macro submit_row(submit_label='Guardar', cancel_href=None, cancel_label='Cancelar') %}
 <div class="d-flex flex-wrap gap-2 mt-4">

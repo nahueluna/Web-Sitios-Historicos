@@ -38,7 +38,7 @@ historic_sites_bp = Blueprint('historic_sites', __name__, url_prefix='/sitios-hi
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def render_index(_user):
     return render_template(
-        '/historic_sites/index.html',
+        'historic_sites/index.html',
         tags=get_all_tags(),
         states=list_states(),
     )
@@ -206,7 +206,7 @@ def render_admin_sites(_user):
     # verdad. Antes el filtro los tenía hardcodeados mientras el formulario de
     # alta los traía por fetch desde /state/get-all.
     return render_template(
-        '/historic_sites/index.html',
+        'historic_sites/index.html',
         tags=get_all_tags(),
         states=list_states(),
     )

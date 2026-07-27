@@ -87,22 +87,6 @@ def create_app(env='development', static_folder='../../static'):
         """
         return {"status": "ok"}, 200
 
-    #@app.route('/admin')
-    #def admin():
-    #    return render_template('layout.html')
-
-    #@app.route('/admin/validacion-propuestas')
-    #def validacion_propuestas():
-    #    return render_template('validacion_propuestas.html')
-
-    #@app.route('/admin/moderacion')
-    #def moderacion():
-    #    return render_template('moderacion.html')
-
-    #@app.route('/admin/gestion-usuarios')
-    #def gestion_usuarios():
-    #    return render_template('gestion_usuarios.html')
-
     app.register_error_handler(404, error.not_found)
     app.register_error_handler(401, error.unauthorized)
     app.register_error_handler(403, error.forbidden)

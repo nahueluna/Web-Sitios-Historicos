@@ -2,9 +2,8 @@
 
 {% block title %}Sitios Históricos{% endblock %}
 
-{% block head %}
-{{ super() }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+{% block vendor_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/styles/choices.min.css" />
 {% endblock %}
 
 {% block content %}
@@ -184,32 +183,11 @@
 <!-- div para window.alert -->
 <div id="flash-container" class="position-fixed bottom-0 start-0 p-3" style="z-index: 1080;"></div>
 
-<style>
-    /* Estilos para Choice.js */
-    .choices__list--multiple,
-    .choices__inner {
-        max-height: 38px;
-        min-height: 38px;
-        overflow-y: auto;
-        border-radius: 0.375rem;
-        background: #ffffff;
-    }
-
-    .choices__list--single {
-        max-height: 38px;
-        overflow-y: auto;
-        border-radius: 0.375rem;
-    }
-</style>
-
 {% endblock %}
 
 {% block scripts %}
 
-<!-- jQuery (required for Bootstrap Select) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<!-- Bootstrap Select JS -->
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.3/public/assets/scripts/choices.min.js"></script>
 
 <script>
     // Declarar como variable global explícita

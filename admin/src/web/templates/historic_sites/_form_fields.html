@@ -8,7 +8,7 @@
    Los selects de estado, categoría y etiquetas se llenan por fetch desde
    site-form.js, porque en la edición hay que esperar los datos del sitio. #}
 
-{% from "_macros/forms.html" import field, textarea, select, select_options %}
+{% from "_macros/forms.html" import field, textarea, select %}
 
 {% macro site_fields() %}
 {{ field('site-name', 'Nombre del sitio', required=True,

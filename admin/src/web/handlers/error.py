@@ -45,4 +45,6 @@ def forbidden(e):
         message = "Acceso no autorizado",
         description = "No cuenta con los permisos necesarios para continuar."
     )
-    return render_template('error.html', error = error), 401
+    # B-02: devolvía 401. Un 401 le dice al cliente "autenticate y reintentá",
+    # cuando el usuario ya está autenticado y lo que falta es el permiso.
+    return render_template('error.html', error = error), 403

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, flash, abort, jsonify, url_for
+from flask import Blueprint, render_template, request, redirect, flash, jsonify, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.core.models.review import get_specific_review, update_review_status, remove_review
@@ -95,71 +95,66 @@ def render_detail(_user, review_id):
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def approve_review(_user, review_id):
-    if request.form.get('_method') == "PUT":
-        review = get_specific_review(review_id)
+    # B-06: acá había un `if request.form.get('_method') == "PUT"` con un
+    # abort(405) en el else. La ruta ya está declarada como .post(), así que
+    # Flask responde 405 solo; el campo oculto era una validación redundante
+    # que, si faltaba, hacía fallar la acción en silencio.
+    review = get_specific_review(review_id)
 
-        if review.status != ReviewStatus.PENDING:
-            flash("Solo una reseña pendiente puede aprobarse.", "warning")
-            return redirect(url_for('review.render_index'))
+    if review.status != ReviewStatus.PENDING:
+        flash("Solo una reseña pendiente puede aprobarse.", "warning")
+        return redirect(url_for('review.render_index'))
 
-        try:
-            update_review_status(review_id, new_status=ReviewStatus.APPROVED)
-        except SQLAlchemyError as e:
-            return handle_db_error(
-                e,
-                "Error approving review",
-                "Ocurrió un error al intentar aprobar la reseña. Por favor, intente nuevamente.",
-                "review/index.html",
-                ReviewStatus=ReviewStatus
-            )
+    try:
+        update_review_status(review_id, new_status=ReviewStatus.APPROVED)
+    except SQLAlchemyError as e:
+        return handle_db_error(
+            e,
+            "Error approving review",
+            "Ocurrió un error al intentar aprobar la reseña. Por favor, intente nuevamente.",
+            "review/index.html",
+            ReviewStatus=ReviewStatus
+        )
 
-        flash("Reseña aprobada exitosamente.", "success")
-        return redirect(request.referrer or url_for('review.render_index'))
-    else:
-        abort(405)
+    flash("Reseña aprobada exitosamente.", "success")
+    return redirect(request.referrer or url_for('review.render_index'))
 
 @review_bp.post('/reject/<int:review_id>')
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def reject_review(_user, review_id):
-    if request.form.get('_method') == "PUT":
-        review = get_specific_review(review_id)
-        rejection_reason = request.form.get('rejection_reason', None)
+    review = get_specific_review(review_id)
+    rejection_reason = request.form.get('rejection_reason', None)
 
-        if review.status != ReviewStatus.PENDING:
-            flash("Solo una reseña pendiente puede rechazarse.", "warning")
-            return redirect(url_for('review.render_index'))
+    if review.status != ReviewStatus.PENDING:
+        flash("Solo una reseña pendiente puede rechazarse.", "warning")
+        return redirect(url_for('review.render_index'))
 
-        if not rejection_reason:
-            flash("El motivo de rechazo es obligatorio para rechazar una reseña", "warning")
-            return redirect(url_for('review.render_index'))
+    if not rejection_reason:
+        flash("El motivo de rechazo es obligatorio para rechazar una reseña", "warning")
+        return redirect(url_for('review.render_index'))
 
-        try:
-            update_review_status(review_id, new_status=ReviewStatus.REJECTED, review_rejection_reason=rejection_reason)
-        except SQLAlchemyError as e:
-            return handle_db_error(
-                e,
-                "Error rejecting review",
-                "Ocurrió un error al intentar rechazar la reseña. Por favor, intente nuevamente.",
-                "review/index.html",
-                ReviewStatus=ReviewStatus
-            )
+    try:
+        update_review_status(review_id, new_status=ReviewStatus.REJECTED, review_rejection_reason=rejection_reason)
+    except SQLAlchemyError as e:
+        return handle_db_error(
+            e,
+            "Error rejecting review",
+            "Ocurrió un error al intentar rechazar la reseña. Por favor, intente nuevamente.",
+            "review/index.html",
+            ReviewStatus=ReviewStatus
+        )
 
-        flash("Reseña rechazada exitosamente.", "success")
-        return redirect(request.referrer or url_for('review.render_index'))
-    else:
-        abort(405)
+    flash("Reseña rechazada exitosamente.", "success")
+    return redirect(request.referrer or url_for('review.render_index'))
 
 @review_bp.post('/delete/<int:review_id>')
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def delete_review(_user, review_id):
-    if request.form.get('_method') == "DELETE":
-        if remove_review(review_id):
-            flash("Reseña eliminada exitosamente.", "success")
-        else:
-            flash("Ocurrió un error al intentar eliminar la reseña. Intente nuevamente.", "danger")
-
-        return redirect(url_for('review.render_index'))
+    if remove_review(review_id):
+        flash("Reseña eliminada exitosamente.", "success")
     else:
-        abort(405)
+        flash("Ocurrió un error al intentar eliminar la reseña. Intente nuevamente.", "danger")
+
+    return redirect(url_for('review.render_index'))

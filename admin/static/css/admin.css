@@ -141,6 +141,14 @@
   --bs-btn-active-border-color: #7a1d26;
 }
 
+/* Bootstrap fija el color de texto de .text-bg-* en tiempo de compilación
+   según el color por defecto de cada variante. Al oscurecer --bs-info (de
+   #0dcaf0 a #0f6674) el negro que trae compilado queda en 3.17:1; en blanco
+   sube a 6.62:1. Las demás variantes ya cumplen con el color que traen. */
+.text-bg-info {
+  color: #fff;
+}
+
 .pagination {
   --bs-pagination-color: var(--admin-primary);
   --bs-pagination-hover-color: var(--admin-primary-hover);
@@ -388,31 +396,6 @@ body {
 .page-header .page-header-subtitle {
   color: var(--bs-secondary-color);
   margin-bottom: 0;
-}
-
-/* ---- Elemento seleccionable (filas de tabla, etiquetas) ----
-   Unifica .selectable-tag de tags.css con el patrón equivalente de
-   la lista de usuarios. */
-.selectable {
-  cursor: pointer;
-  border-radius: var(--bs-border-radius);
-  transition: background-color 0.15s ease-in-out;
-}
-
-.selectable:hover {
-  background-color: var(--admin-primary-subtle);
-}
-
-.selectable[aria-pressed="true"],
-.selectable.selected {
-  background-color: var(--admin-primary-subtle);
-  box-shadow: inset 3px 0 0 var(--admin-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .selectable {
-    transition: none;
-  }
 }
 
 /* ---- Skeleton de carga ---- */

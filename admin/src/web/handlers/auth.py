@@ -47,7 +47,8 @@ def role_required(roles: list[RolUsuario]):
         return decorated_function
     return decorator
 
-### FUNCIONES QUE NECESITA JUANI
+# Helpers de rol para las plantillas: se registran como globals de Jinja en
+# create_app() y deciden qué acciones se muestran en cada pantalla.
 def is_editor_or_admin():
     if not is_authenticated():
         return False
@@ -59,5 +60,3 @@ def is_admin():
         return False
     user = get_usuario_by_email(session.get("user"))
     return user.rol == RolUsuario.ADMIN or user.system_admin
-
-### FUNCIONES QUE NECESITA JUANI

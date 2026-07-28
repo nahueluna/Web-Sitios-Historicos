@@ -18,7 +18,8 @@
   {% endif %}
   {% if is_admin() %}
   <button type="button" class="btn btn-outline-secondary" id="export-csv">
-    <i class="bi bi-download" aria-hidden="true"></i> Exportar CSV
+    <i class="bi bi-download" aria-hidden="true"></i>
+    <span class="export-label">Exportar CSV</span>
   </button>
   {% endif %}
 {% endcall %}
@@ -131,13 +132,17 @@
 
     var exportButton = document.getElementById("export-csv");
     if (exportButton) {
+      var exportLabel = exportButton.querySelector(".export-label");
+
       exportButton.addEventListener("click", async function () {
         try {
           exportButton.disabled = true;
-          exportButton.textContent = "Exportando…";
+          // Solo el texto: usar textContent sobre el botón borraba el icono.
+          exportLabel.textContent = "Exportando…";
 
-          var query = window.params ? window.params.toString() : "";
-          var response = await fetch("/sitios-historicos/admin/export-sites?" + query);
+          var response = await fetch(
+            "/sitios-historicos/admin/export-sites?" + listing.query()
+          );
 
           if (!response.ok) {
             if (response.status === 403) throw new Error("No tenés permisos para exportar datos");
@@ -146,14 +151,26 @@
             throw new Error("Error del servidor");
           }
 
-          window.location.href = "/sitios-historicos/admin/export-sites?" + query;
+          // Se descarga la respuesta ya recibida. Antes se navegaba a la misma
+          // URL después del fetch, con lo que el servidor generaba el CSV dos
+          // veces por cada exportación.
+          var blob = await response.blob();
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement("a");
+          link.href = url;
+          link.download = "sitios-historicos.csv";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+
           window.notify("CSV exportado exitosamente", "success");
         } catch (error) {
           console.error("Error al exportar CSV:", error);
           window.notify(error.message, "danger");
         } finally {
           exportButton.disabled = false;
-          exportButton.textContent = "Exportar CSV";
+          exportLabel.textContent = "Exportar CSV";
         }
       });
     }

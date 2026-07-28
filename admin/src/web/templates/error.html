@@ -1,16 +1,21 @@
 {% extends "layout.html" %}
 
-{% block title %}Error {{ error.code }} | Mi aplicación {% endblock %}
+{% block title %}Error {{ error.code }}{% endblock %}
 
 {% block content %}
-<div class="error-container">
-    <h1 class="display-6 fw-bold text-primary">Error {{ error_code }}</h1>
-    <h2>{{ error.message }}</h2>
-    <p>{{ error.description }}</p>
-    <a href="{{ url_for('home') }}" class="btn btn-primary">Volver a la página principal</a>
-</div>
-{% endblock %}
+{# B-01: el código salía de {{ error_code }}, una variable que ningún handler
+   pasa, así que el encabezado decía "Error " sin número. El handler entrega
+   un HTTPError con .code, .message y .description. #}
+<div class="admin-card p-4 p-lg-5 text-center measure mx-auto">
+  <p class="display-4 fw-bold text-primary mb-1">{{ error.code }}</p>
+  <h1 class="h4 mb-3">{{ error.message }}</h1>
+  <p class="text-body-secondary">{{ error.description }}</p>
 
-{% block head %}
-{{ super() }}
+  <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+    <a href="{{ url_for('home') }}" class="btn btn-primary">Ir al inicio</a>
+    {% if error.code in (401, 403) %}
+    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">Iniciar sesión</a>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

@@ -59,8 +59,7 @@
 {# Modal de confirmación. `form_action` vacío significa que el action lo
    asigna el JS al abrirlo (caso de listados con varias filas). #}
 {% macro confirm_modal(id, title, message, confirm_label='Eliminar',
-                       form_action='', method_override=None,
-                       variant='danger') %}
+                       form_action='', variant='danger') %}
 <div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-label" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -75,9 +74,6 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
         <form method="POST" action="{{ form_action }}" id="{{ id }}-form" class="m-0">
-          {% if method_override %}
-          <input type="hidden" name="_method" value="{{ method_override }}">
-          {% endif %}
           <button type="submit" class="btn btn-{{ variant }}">{{ confirm_label }}</button>
         </form>
       </div>

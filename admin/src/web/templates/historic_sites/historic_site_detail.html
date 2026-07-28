@@ -5,6 +5,11 @@
 {% block title %}Detalle del sitio histórico{% endblock %}
 
 {% block content %}
+{# El h1 es estático: el nombre del sitio llega por fetch, así que si se
+   generaba desde el JS la página no tenía ningún h1 mientras cargaba —y el
+   "Historial de cambios" quedaba como primer encabezado. #}
+{{ page_header('Detalle del sitio histórico') }}
+
 <div class="row g-4">
   <div class="col-12 col-xl-5">
     <div id="historic-site-detail" class="admin-card p-4">
@@ -64,7 +69,7 @@
       var site = json.historic_site;
       detail.innerHTML = "";
 
-      detail.appendChild(el("h1", "h4 mb-3", site.site_name));
+      detail.appendChild(el("h2", "h4 mb-3", site.site_name));
       detail.appendChild(row("Descripción corta", site.short_description));
       detail.appendChild(row("Descripción larga", site.long_description));
       detail.appendChild(row("Ubicación", site.city + ", " + site.province));

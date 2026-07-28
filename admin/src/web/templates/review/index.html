@@ -41,7 +41,7 @@
 
 {% call confirm_modal('reject-modal', 'Rechazar reseña',
                       'Indicá el motivo del rechazo. El usuario lo verá en el portal.',
-                      confirm_label='Rechazar', method_override='PUT') %}
+                      confirm_label='Rechazar') %}
   <div class="mt-3">
     <label for="rejection-reason" class="form-label">Motivo del rechazo</label>
     <textarea id="rejection-reason" name="rejection_reason" class="form-control" required
@@ -128,11 +128,6 @@
         approveForm.method = "POST";
         approveForm.action = "/admin/reviews/approve/" + encodeURIComponent(r.id);
         approveForm.autocomplete = "off";
-        var override = document.createElement("input");
-        override.type = "hidden";
-        override.name = "_method";
-        override.value = "PUT";
-        approveForm.appendChild(override);
         var approve = E("button", "btn btn-sm btn-success", "Aprobar");
         approve.type = "submit";
         approveForm.appendChild(approve);

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, Response, redirect, flash, abort
+from flask import Blueprint, render_template, request, Response, redirect, flash
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from src.web.decorator import block_admin_maintenance
 
@@ -73,20 +73,18 @@ def add_tag(_user):
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def delete_tag(_user, tag_id):
-    if request.form.get('_method') == "DELETE":
-
-        if tag_has_association_with_site(tag_id):
-            flash("No se puede eliminar la etiqueta porque está asociada a uno o más sitios históricos.", "warning")
-            return redirect("/etiquetas/")
-
-        if remove_tag(tag_id):
-            flash("Etiqueta eliminada exitosamente.", "success")
-        else:
-            flash("Ocurrió un error al intentar eliminar la etiqueta.", "danger")
-
+    # B-06: la ruta es .post(), así que Flask ya devuelve 405 ante otro método;
+    # el campo oculto _method no aportaba nada.
+    if tag_has_association_with_site(tag_id):
+        flash("No se puede eliminar la etiqueta porque está asociada a uno o más sitios históricos.", "warning")
         return redirect("/etiquetas/")
+
+    if remove_tag(tag_id):
+        flash("Etiqueta eliminada exitosamente.", "success")
     else:
-        abort(405)
+        flash("Ocurrió un error al intentar eliminar la etiqueta.", "danger")
+
+    return redirect("/etiquetas/")
 
 @tags_bp.get('/actualizar/<int:tag_id>')
 @block_admin_maintenance
@@ -103,38 +101,35 @@ def show_update_tag_form(_user, tag_id):
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def update_tag(_user, tag_id):
-    if request.form.get('_method') == "PUT":
-        new_name = request.form.get('name')
-        previous_name = request.form.get('original_name')
+    new_name = request.form.get('name')
+    previous_name = request.form.get('original_name')
 
-        slug_reponse = verify_tag_and_generate_slug(new_name)
+    slug_reponse = verify_tag_and_generate_slug(new_name)
 
-        if isinstance(slug_reponse, Response) and (slug_reponse.status_code == 400):
-            flash("El nombre de la etiqueta es obligatorio y debe contener entre 3 y 50 caracteres.", "danger")
-            return render_template('tags/edit_tag.html', tag_id=tag_id, tag_name=previous_name)
+    if isinstance(slug_reponse, Response) and (slug_reponse.status_code == 400):
+        flash("El nombre de la etiqueta es obligatorio y debe contener entre 3 y 50 caracteres.", "danger")
+        return render_template('tags/edit_tag.html', tag_id=tag_id, tag_name=previous_name)
 
-        try:
-            update_tag_name(tag_id, new_name, slug_reponse)
-        except IntegrityError as e:
-            return handle_db_error(
-                e,
-                "Error updating tag: ",
-                "El nombre de la etiqueta ya existe. Por favor, elija otro.",
-                "tags/edit_tag.html",
-                tag_id=tag_id,
-                tag_name=previous_name
-            )
-        except SQLAlchemyError as e:
-            return handle_db_error(
-                e,
-                "Error updating tag: ",
-                "Ocurrió un error al actualizar la etiqueta. Por favor, intente nuevamente.",
-                "tags/edit_tag.html",
-                tag_id=tag_id,
-                tag_name=previous_name
-            )
+    try:
+        update_tag_name(tag_id, new_name, slug_reponse)
+    except IntegrityError as e:
+        return handle_db_error(
+            e,
+            "Error updating tag: ",
+            "El nombre de la etiqueta ya existe. Por favor, elija otro.",
+            "tags/edit_tag.html",
+            tag_id=tag_id,
+            tag_name=previous_name
+        )
+    except SQLAlchemyError as e:
+        return handle_db_error(
+            e,
+            "Error updating tag: ",
+            "Ocurrió un error al actualizar la etiqueta. Por favor, intente nuevamente.",
+            "tags/edit_tag.html",
+            tag_id=tag_id,
+            tag_name=previous_name
+        )
 
-        flash("Etiqueta actualizada exitosamente.", "success")
-        return redirect("/etiquetas/")
-    else:
-        abort(405)
+    flash("Etiqueta actualizada exitosamente.", "success")
+    return redirect("/etiquetas/")

@@ -96,6 +96,10 @@
     var container = document.getElementById(config.containerId);
     var counter = config.counterId ? document.getElementById(config.counterId) : null;
     var skeleton = container ? container.innerHTML : "";
+    // Últimos filtros aplicados. B-04: antes vivían en window.params, un
+    // global que la exportación a CSV leía a ciegas; si el listado todavía no
+    // había buscado, exportaba el catálogo entero sin filtrar.
+    var lastParams = null;
 
     function setCounter(text) {
       if (counter) counter.textContent = text;
@@ -116,7 +120,7 @@
         multiValue: config.multiValue,
         skipEmpty: config.skipEmpty,
       });
-      window.params = params;
+      lastParams = params;
 
       // Skeleton mientras viaja la petición, en vez de un contenedor vacío.
       container.innerHTML = skeleton;
@@ -193,7 +197,15 @@
       });
     }
 
-    return { fetchPage: fetchPage, el: el, cardRow: cardRow };
+    return {
+      fetchPage: fetchPage,
+      /** Filtros de la última búsqueda, como query string. */
+      query: function () {
+        return lastParams ? lastParams.toString() : "";
+      },
+      el: el,
+      cardRow: cardRow,
+    };
   }
 
   window.AdminListing = {

@@ -284,3 +284,11 @@ def list_historic_sites_with_advanced_filters(name='', description='', city='', 
     return sites, total
 
 
+def count_historic_sites(visible_only: bool = False) -> int:
+    """Cantidad de sitios no eliminados. Para el panel de inicio."""
+    query = db.session.query(func.count(HistoricSites.id)).filter(
+        HistoricSites.delete == False
+    )
+    if visible_only:
+        query = query.filter(HistoricSites.visible == True)
+    return query.scalar() or 0

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 # Modelos
 from src.core.models.auth import RolUsuario
 # Servicios de usuario
@@ -16,34 +16,36 @@ bp_user = Blueprint("user", __name__, url_prefix="/usuarios")
 @role_required([RolUsuario.ADMIN])
 @block_admin_maintenance
 def list_users(_session_user):
+    # Los nombres de los query params están en inglés, como en el resto del
+    # panel. Antes esta pantalla era la única que usaba pagina/por_pagina/
+    # activo/rol/orden, y el filtro de activo viajaba como "SI"/"NO".
     email = request.args.get("email")
-    activo = request.args.get("activo")
-    rol = request.args.get("rol")
-    orden = request.args.get("orden", "desc")
-    pagina = int(request.args.get("pagina", 1))
+    active = request.args.get("active")
+    role = request.args.get("role")
+    order_dir = request.args.get("order_dir", "desc")
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = 10
 
-    # Convertir activo a boolean si viene
-    if activo == "SI":
-        activo = True
-    elif activo == "NO":
-        activo = False
-    else:
-        activo = None
+    active_filter = {"true": True, "false": False}.get(active)
 
     usuarios, total = buscar_usuarios(
         email=email,
-        activo=activo,
-        rol=rol,
-        orden=orden,
-        pagina=pagina,
+        activo=active_filter,
+        rol=role,
+        orden=order_dir,
+        pagina=page,
+        por_pagina=per_page,
     )
 
     return render_template(
         "user_list.html",
         usuarios=usuarios,
         total=total,
-        pagina=pagina,
-        por_pagina=10
+        page=page,
+        per_page=per_page,
+        # Credenciales del usuario recién creado: se muestran una sola vez y
+        # se descartan de la sesión al leerlas.
+        nuevas_credenciales=session.pop("nuevas_credenciales", None),
     )
 
 # Limpiar filtros aplicados al listado
@@ -65,11 +67,18 @@ def new_user(_session_user):
 
         try:
             usuario, password_plano = crear_usuario(email, nombre, apellido, rol)
-            # mostramos la contraseña generada al usuario
-            flash(f"Usuario creado con éxito. La contraseña es: {password_plano}", "success")
+            # B-07: la contraseña no va en el flash. Los flashes se muestran
+            # como toasts que se cierran solos a los 4 segundos y, además,
+            # quedaban en la sesión hasta el siguiente render. Va en un panel
+            # persistente del listado que se descarta al leerse una vez.
+            session["nuevas_credenciales"] = {
+                "email": usuario.email,
+                "password": password_plano,
+            }
+            flash("Usuario creado con éxito.", "success")
             return redirect(url_for("user.list_users"))
         except EmailExistente:
-            flash(f"El email {email} ya se encuentra registrado", "error")
+            flash(f"El email {email} ya se encuentra registrado", "danger")
             return render_template("user_form.html", action="Nuevo")
 
     return render_template("user_form.html", action="Nuevo")
@@ -82,12 +91,12 @@ def new_user(_session_user):
 def update_user(_session_user, usuario_id):
     usuario = get_usuario_by_id(usuario_id)
     if not usuario:
-        flash("Usuario no encontrado", "error")
+        flash("Usuario no encontrado", "danger")
         return redirect(url_for("user.list_users"))
     
     # Verificar si es system admin
     if usuario.system_admin:
-        flash("No se puede modificar un usuario System Admin", "error")
+        flash("No se puede modificar un usuario System Admin", "danger")
         return redirect(url_for("user.list_users"))
     
     if request.method == "POST":
@@ -101,14 +110,14 @@ def update_user(_session_user, usuario_id):
                 activo="activo" in request.form
             )
             if not usuario:
-                flash("Usuario no encontrado", "error")
+                flash("Usuario no encontrado", "danger")
                 return redirect(url_for("user.list_users"))
             
             flash("Usuario actualizado exitosamente", "success")
             return redirect(url_for("user.list_users"))
         except ValueError as e:
             # Capturar el error de intentar bloquear un administrador
-            flash(str(e), "error")
+            flash(str(e), "danger")
             return render_template("user_form.html", action="Actualizar", user=usuario, RolUsuario=RolUsuario)
     
     return render_template("user_form.html", action="Actualizar", user=usuario, RolUsuario=RolUsuario)
@@ -121,21 +130,22 @@ def update_user(_session_user, usuario_id):
 def delete_user(_session_user, usuario_id):
     usuario = get_usuario_by_id(usuario_id)
     if not usuario:
-        flash("Usuario no encontrado", "error")
+        flash("Usuario no encontrado", "danger")
         return redirect(url_for("user.list_users"))
     
     # Verificar si es system admin antes de mostrar el formulario
     if usuario.system_admin:
-        flash("No se puede eliminar un usuario System Admin", "error")
+        flash("No se puede eliminar un usuario System Admin", "danger")
         return redirect(url_for("user.list_users"))
     
     if request.method == "POST":
         try:
             eliminar_usuario(usuario_id)
             flash(f"Usuario {usuario.email} eliminado exitosamente", "success")
-            return redirect(url_for("user.list_users"))
         except ValueError as e:
-            flash(str(e), "error")
-            return redirect(url_for("user.list_users"))
-    
-    return render_template("user_confirm_delete.html", user=usuario)
+            flash(str(e), "danger")
+        return redirect(url_for("user.list_users"))
+
+    # La confirmación se hace en un modal desde el listado, igual que en
+    # etiquetas y reseñas, en vez de en una pantalla propia.
+    return redirect(url_for("user.list_users"))

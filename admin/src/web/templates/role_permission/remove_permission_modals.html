@@ -1,35 +1,28 @@
-<!-- Modals for removing permissions -->
-{% for rp in roles_permissions %}
-{% if rp.name != 'Todos los Permisos' %}
-{% for perm in rp.permissions %}
-<div class="modal fade" id="removePermissionModal-{{ rp.id }}-{{ loop.index }}" tabindex="-1"
-    aria-labelledby="removePermissionModalLabel-{{ rp.id }}-{{ loop.index }}" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="removePermissionModalLabel-{{ rp.id }}-{{ loop.index }}">Confirmar
-                    eliminación
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                ¿Estás seguro de que deseas remover el permiso <strong>{{ perm }}</strong> del rol
-                <strong>{{
-                    rp.name }}</strong>?
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary"
-                    data-bs-dismiss="modal">Cancelar</button>
-                <form action="{{ url_for('role.remove_permission', role_id=rp.id) }}" method="post"
-                    style="display: inline;">
-                    <input type="hidden" name="permission_name" value="{{ perm }}">
-                    <button type="submit" class="btn btn-danger">Remover</button>
-                </form>
-            </div>
-        </div>
+{# Un solo modal parametrizado por data-*, en lugar de generar uno por cada
+   combinación de rol y permiso (que además producía IDs duplicados cuando
+   dos roles compartían el mismo índice de bucle). #}
+<div class="modal fade" id="remove-permission-modal" tabindex="-1"
+     aria-labelledby="remove-permission-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="remove-permission-modal-label">Quitar permiso</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">
+          ¿Seguro que querés quitar el permiso
+          <code class="remove-permission-label"></code>
+          del rol <strong class="remove-role-label"></strong>?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <form id="remove-permission-form" method="post" class="m-0">
+          <input type="hidden" id="remove-permission-name" name="permission_name" value="">
+          <button type="submit" class="btn btn-danger">Quitar</button>
+        </form>
+      </div>
     </div>
+  </div>
 </div>
-{% endfor %}
-{% endif %}
-{% endfor %}

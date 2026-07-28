@@ -1,0 +1,70 @@
+{# Campos compartidos por el alta y la edición de un sitio histórico.
+
+   Los dos formularios eran casi el mismo archivo (418 y 451 líneas) con
+   divergencias arbitrarias: el select de visibilidad usaba "True"/"False"
+   en el alta y "true"/"false" en la edición, y el botón de restablecer el
+   mapa cambiaba de variante. Acá quedan una sola vez, en minúscula.
+
+   Los selects de estado, categoría y etiquetas se llenan por fetch desde
+   site-form.js, porque en la edición hay que esperar los datos del sitio. #}
+
+{% from "_macros/forms.html" import field, textarea, select %}
+
+{% macro site_fields() %}
+{{ field('site-name', 'Nombre del sitio', required=True,
+         attrs='maxlength="100"') }}
+
+{{ field('short-description', 'Descripción corta', required=True,
+         help='Se muestra en las tarjetas del listado.',
+         attrs='maxlength="255"') }}
+
+{{ textarea('long-description', 'Descripción larga', rows=6, required=True) }}
+
+{{ field('city', 'Ciudad', required=True) }}
+
+{{ select('province', 'Provincia', PROVINCIAS, required=True) }}
+
+<div class="mb-3">
+  <span class="form-label d-block">Ubicación en el mapa</span>
+  <div class="map-container">
+    <div id="map"></div>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+    <span class="text-body-secondary small">
+      Latitud: <span id="latitude-display">—</span> · Longitud: <span id="longitude-display">—</span>
+    </span>
+    <button type="button" id="reset-btn" class="btn btn-sm btn-outline-secondary">
+      Restablecer ubicación
+    </button>
+  </div>
+  <div class="form-text">Hacé clic en el mapa o arrastrá el marcador para fijar la ubicación.</div>
+</div>
+<input type="hidden" id="latitude" name="latitude" required>
+<input type="hidden" id="longitude" name="longitude" required>
+
+<div class="mb-3">
+  <label for="conservation-status" class="form-label">
+    Estado de conservación <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>
+  </label>
+  <select id="conservation-status" name="conservation-status" class="form-select" required></select>
+  <div class="invalid-feedback">Seleccioná un estado de conservación.</div>
+</div>
+
+{{ field('inauguration-year', 'Fecha de inauguración', type='date', required=True,
+         help='Si solo se conoce el año, usá el 1 de enero.') }}
+
+<div class="mb-3">
+  <label for="category" class="form-label">
+    Categoría <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>
+  </label>
+  <select id="category" name="category" class="form-select" required></select>
+  <div class="invalid-feedback">Seleccioná una categoría.</div>
+</div>
+
+{{ select('visible', 'Visibilidad', [('true', 'Visible en el portal'), ('false', 'Oculto')]) }}
+
+<div class="mb-3">
+  <label for="tags" class="form-label">Etiquetas</label>
+  <select id="tags" name="tags" multiple></select>
+</div>
+{% endmacro %}

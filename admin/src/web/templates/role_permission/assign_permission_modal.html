@@ -1,27 +1,29 @@
-<!-- Modal for assigning permissions -->
-<div class="modal fade" id="asignPermissionModal" tabindex="-1" aria-labelledby="asignPermissionModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="asignPermissionModalLabel">Asignar Permiso</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form id="assignPermissionForm" method="post">
-                    <div class="mb-3">
-                        <label for="roleSelect" class="form-label">Seleccionar Rol</label>
-                        <select class="form-select" id="roleSelect" name="role_id" required>
-                            <option value="{{ roles_permissions[1].id }}">Admin</option>
-                            <option value="{{ roles_permissions[2].id }}">Editor</option>
-                        </select>
-                    </div>
-                    <input type="hidden" id="permissionNameInput" name="permission_name" value="">
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" form="assignPermissionForm" class="btn btn-primary">Asignar</button>
-            </div>
-        </div>
+<div class="modal fade" id="assign-permission-modal" tabindex="-1"
+     aria-labelledby="assign-permission-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="assign-permission-modal-label">Asignar permiso</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p>Permiso: <code class="assign-permission-label"></code></p>
+        <form id="assign-permission-form" method="post">
+          <div class="mb-0">
+            <label for="assign-role" class="form-label">Rol</label>
+            <select class="form-select" id="assign-role" name="role_id" required>
+              {% for role in roles_permissions[1:] %}
+              <option value="{{ role.id }}">{{ role.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <input type="hidden" id="assign-permission-name" name="permission_name" value="">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" form="assign-permission-form" class="btn btn-primary">Asignar</button>
+      </div>
     </div>
+  </div>
 </div>

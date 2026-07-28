@@ -63,3 +63,10 @@ def tag_has_association_with_site(tag_id):
 
 def get_all_tags():
     return db.session.query(Tag).all()
+
+
+def count_tags() -> int:
+    """Cantidad de etiquetas registradas."""
+    from sqlalchemy import func
+
+    return db.session.query(func.count(Tag.id)).scalar() or 0

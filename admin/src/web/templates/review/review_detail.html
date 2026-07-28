@@ -1,117 +1,81 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header, badge_estado, rating, confirm_modal %}
 
 {% block title %}Detalle de reseña{% endblock %}
-{% block head %}
-{{ super() }}
-{% endblock %}
 
 {% block content %}
+{% call page_header('Detalle de la reseña', r.historic_site.site_name) %}
+  <a href="{{ url_for('review.render_index') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al listado
+  </a>
+{% endcall %}
 
-<div class="container-fluid d-flex flex-column py-4">
-    <div id="review-detail" style="max-width: 80vw">
-        <div class="mb-4">
-            <h3 class="text-primary">{{ r.historic_site.site_name }} - <span class="text-warning" aria-hidden="true">★</span> {{ r.rating }}</h3>
-            <hr>
-            <p><strong>Fecha de creación:</strong> {{ r.inserted_at.strftime('%d/%m/%Y %H:%M:%S') }}</p>
-            <p><strong>Última fecha de actualización:</strong> {{ r.updated_at.strftime('%d/%m/%Y %H:%M:%S') }}</p>
-            <p style="max-width: 50vw"><strong>Contenido:<br></strong> {{ r.content }}</p>
-            <p><span class="fw-bold me-2">Estado de aprobación:</span> <span id="review-status" data-review-status="{{ r.status.name }}"> {{ r.status.value }}</span></p>
+<div class="row g-4 measure-wide">
+  <div class="col-12 col-lg-7">
+    <div class="admin-card p-4">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        {{ rating(r.rating) }}
+        {{ badge_estado(r.status.name, r.status.value) }}
+      </div>
 
-            {% if r.rejection_reason %}
-            <p style="max-width: 50vw"><strong>Motivo de rechazo:</strong> {{ r.rejection_reason }}</p>
-            {% endif %}
+      <p class="mb-1"><strong>Creada:</strong> {{ r.inserted_at | fecha }}</p>
+      <p class="mb-3"><strong>Última actualización:</strong> {{ r.updated_at | fecha }}</p>
 
-            <h3 class="text-primary">Detalles del usuario</h3>
-            <hr>
-            <p><strong>Email:</strong> {{ r.user.email }}</p>
-            <p><strong>Nombre:</strong> {{ r.user.nombre }}</p>
-            <p><strong>Apellido:</strong> {{ r.user.apellido }}</p>
-            <p><strong>Fecha de registro:</strong> {{ r.user.fecha_creacion.strftime('%d/%m/%Y %H:%M:%S') }}</p>
+      <h2 class="h6">Contenido</h2>
+      <p>{{ r.content }}</p>
 
-            <h3 class="text-primary">Detalles del sitio histórico</h3>
-            <hr>
-            <p><strong>Nombre:</strong> {{ r.historic_site.site_name }}</p>
-            <p><strong>Descripción corta:</strong> {{ r.historic_site.short_description }}</p>
-            <p><strong>Provincia:</strong> {{ r.historic_site.province }}, <strong>Ciudad:</strong> {{ r.historic_site.city }}</p>
-            <p><strong>Fecha de inauguración:</strong> {{ r.historic_site.inauguration_year.strftime('%d/%m/%Y') }}</p>
-        </div>
-        <div class="d-flex justify-content-end gap-2">
-            <div class="d-flex gap-2 me-auto align-items-center">
-            {% if r.status == ReviewStatus.PENDING %}
-            <form method="POST" action="{{ url_for('review.approve_review', review_id=r.id) }}" autocomplete="off" class="m-0 me-2">
-                <input type="hidden" name="_method" value="PUT">
-                <button class="btn btn-primary" type="submit">Aprobar</button>
-            </form>
-            <button class="btn btn-danger" id="reject-btn" data-bs-toggle="modal" data-bs-target="#reject-modal" >Rechazar</button>
-            {% endif %}
-            </div>
-            <div>
-            <button class="btn btn-danger" id="delete-btn" data-bs-toggle="modal" data-bs-target="#delete-modal" >Eliminar reseña</button>
-            </div>
-        </div>
+      {% if r.rejection_reason %}
+      <h2 class="h6">Motivo del rechazo</h2>
+      <p class="mb-0">{{ r.rejection_reason }}</p>
+      {% endif %}
     </div>
-</div>
 
-<!-- Reject Review Modal -->
-<div class="modal fade" id="reject-modal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="exampleModalLabel">Rechazar reseña</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-footer">
-        <form method="POST" action="{{ url_for('review.reject_review', review_id=r.id) }}" id="reject-form" class="w-100">
-          <input type="hidden" name="_method" value="PUT">
-          <label id="rejection-reason-label" for="rejection-reason" class="form-label">Indique el motivo del rechazo</label>
-          <textarea id="rejection-reason" name="rejection_reason" class="form-control" required minlength="1" maxlength="200" rows="4" aria-describedby="rejection-reason-help" autofocus></textarea>
-          <div id="rejection-reason-help" class="form-text">Máx. 200 caracteres.</div>
-          <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-danger" id="modal-btn-reject">Rechazar</button>
-          </div>
-        </form>
-      </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% if r.status == ReviewStatus.PENDING %}
+      <form method="POST" action="{{ url_for('review.approve_review', review_id=r.id) }}"
+            autocomplete="off" class="m-0">
+        <button class="btn btn-success" type="submit">Aprobar</button>
+      </form>
+      <button class="btn btn-outline-danger" type="button"
+              data-bs-toggle="modal" data-bs-target="#reject-modal">Rechazar</button>
+      {% endif %}
+      <button class="btn btn-outline-danger ms-auto" type="button"
+              data-bs-toggle="modal" data-bs-target="#delete-modal">Eliminar reseña</button>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="admin-card p-4 mb-3">
+      <h2 class="h6 mb-3">Usuario</h2>
+      <p class="mb-1"><strong>Email:</strong> {{ r.user.email }}</p>
+      <p class="mb-1"><strong>Nombre:</strong> {{ r.user.nombre }} {{ r.user.apellido }}</p>
+      <p class="mb-0"><strong>Registro:</strong> {{ r.user.fecha_creacion | fecha }}</p>
+    </div>
+
+    <div class="admin-card p-4">
+      <h2 class="h6 mb-3">Sitio histórico</h2>
+      <p class="mb-1"><strong>Nombre:</strong> {{ r.historic_site.site_name }}</p>
+      <p class="mb-1"><strong>Descripción:</strong> {{ r.historic_site.short_description }}</p>
+      <p class="mb-1"><strong>Ubicación:</strong> {{ r.historic_site.city }}, {{ r.historic_site.province }}</p>
+      <p class="mb-0"><strong>Inauguración:</strong> {{ r.historic_site.inauguration_year | fecha('%d/%m/%Y') }}</p>
     </div>
   </div>
 </div>
 
-
-<!-- Delete Review Modal -->
-<div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="exampleModalLabel">Eliminar reseña</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-          <p>¿Estás seguro de que deseas eliminar la reseña?</p>
-
-      </div>
-      <div class="modal-footer">
-        <form method="POST" action="{{ url_for('review.delete_review', review_id=r.id) }}" id="delete-form" class="w-100">
-          <input type="hidden" name="_method" value="DELETE">
-            <p class="text-muted">Esta acción no puede deshacerse</p>
-          <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-danger" id="modal-btn-delete">Eliminar</button>
-          </div>
-        </form>
-      </div>
-    </div>
+{% call confirm_modal('reject-modal', 'Rechazar reseña',
+                      'Indicá el motivo del rechazo. El usuario lo verá en el portal.',
+                      confirm_label='Rechazar',
+                      form_action=url_for('review.reject_review', review_id=r.id)) %}
+  <div class="mt-3">
+    <label for="rejection-reason" class="form-label">Motivo del rechazo</label>
+    <textarea id="rejection-reason" name="rejection_reason" class="form-control" required
+              minlength="1" maxlength="200" rows="4" aria-describedby="rejection-reason-help"
+              form="reject-modal-form"></textarea>
+    <div id="rejection-reason-help" class="form-text">Máximo 200 caracteres.</div>
   </div>
-</div>
-{% endblock %}
+{% endcall %}
 
-{% block scripts %}
-<script>
-    const statusStyle = new Map([ ['PENDING', "warning"], ['APPROVED', "success"], ['REJECTED', "danger"] ]);
-    const statusField = document.getElementById("review-status");
-    const statusName = statusField.getAttribute('data-review-status');
-    if(statusName) {
-        statusField.className = `badge bg-${statusStyle.get(statusName)} fs-6`;
-    }
-
-</script>
+{{ confirm_modal('delete-modal', 'Eliminar reseña',
+                 '¿Seguro que querés eliminar esta reseña? La acción no se puede deshacer.',
+                 form_action=url_for('review.delete_review', review_id=r.id)) }}
 {% endblock %}

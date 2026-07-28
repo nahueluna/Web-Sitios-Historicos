@@ -1,176 +1,112 @@
 {% extends "layout.html" %}
-
-{% block head %}
-    {{ super() }}
-    <link rel="stylesheet" href="{{ url_for('static', filename='tags.css') }}">
-{% endblock %}
+{% from "_macros/ui.html" import page_header, empty_state, confirm_modal %}
+{% from "_macros/filters.html" import filter_toolbar, text_filter, select_filter %}
+{% from "_macros/pagination.html" import pagination %}
 
 {% block title %}Etiquetas{% endblock %}
 
 {% block content %}
-    <h2 class="display-6 fw-bold text-primary">Etiquetas</h2>
+{% call page_header('Etiquetas', 'Etiquetas disponibles para clasificar sitios históricos.') %}
+  <a href="{{ url_for('tags.show_add_tag_form') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Crear etiqueta
+  </a>
+{% endcall %}
 
-         <!-- Search bar and order selectors -->
-        <form method="get" action="{{ url_for('tags.view_tags') }}" class="row g-2 mb-4 align-items-center">
-            <div class="col-auto">
-                <label for="tag-search" class="visually-hidden"></label>
-                <input type="search" class="form-control" id="tag-search" name="q" placeholder="Buscar etiqueta..." value="{{ request.args.get('q', '') }}" autofocus>
+{% call filter_toolbar(method='get', action=url_for('tags.view_tags'),
+                       clear_href=url_for('tags.view_tags')) %}
+  {{ text_filter('q', 'Nombre', placeholder='Buscar etiqueta…', width=4) }}
+  {{ select_filter('order_by', 'Ordenar por',
+                   [('name', 'Nombre'), ('inserted_at', 'Fecha de creación')],
+                   default='inserted_at', width=3) }}
+  {{ select_filter('order_dir', 'Dirección', ORDER_DIRECTIONS, default='asc', width=3) }}
+{% endcall %}
 
+{% if tags %}
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <caption class="visually-hidden">Listado de etiquetas</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col" class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tags %}
+        <tr>
+          <td>
+            <span class="badge text-bg-secondary rounded-pill">{{ t.name }}</span>
+          </td>
+          <td class="text-end">
+            <div class="d-flex gap-2 justify-content-end">
+              <a href="{{ url_for('tags.show_update_tag_form', tag_id=t.id) }}"
+                 class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+                <span class="d-none d-sm-inline">Editar</span>
+                <span class="visually-hidden">Editar la etiqueta {{ t.name }}</span>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                      data-bs-toggle="modal" data-bs-target="#delete-tag-modal"
+                      data-tag-id="{{ t.id }}" data-tag-name="{{ t.name }}">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+                <span class="d-none d-sm-inline">Eliminar</span>
+                <span class="visually-hidden">Eliminar la etiqueta {{ t.name }}</span>
+              </button>
             </div>
-
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">Buscar</button>
-            </div>
-
-            <div class="col-auto">
-                <label for="order_by" class="visually-hidden">Ordenar por:</label>
-                <select name="order_by" class="form-select" id="order_by" onchange="this.form.submit()">
-                    <option value="name" {% if request.args.get('order_by', 'inserted_at') == 'name' %}selected{% endif %}>Nombre</option>
-                    <option value="inserted_at" {% if request.args.get('order_by', 'inserted_at') == 'inserted_at' %}selected{% endif %}>Fecha de creación</option>
-                </select>
-            </div>
-            <div class="col-auto">
-                <label for="order_dir" class="visually-hidden"></label>
-                <select name="order_dir" class="form-select" id="order_dir" onchange="this.form.submit()">
-                    <option value="asc" {% if request.args.get('order_dir', 'asc') == 'asc' %}selected{% endif %}>Ascendente</option>
-                    <option value="desc" {% if request.args.get('order_dir', 'asc') == 'desc' %}selected{% endif %}>Descendente</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-auto">
-                <button type="button" id="clear-filters" class="btn btn-secondary">Limpiar filtros</button>
-            </div>
-        </form>
-
-    <div id="result-count" class="d-flex justify-content-between align-items-center mb-2">
-        {% if total == 1 %}
-            <p id="result-number" class="lead mb-0">Se encontró {{ total }} resultado.</p>
-        {% elif total > 1 %}
-            <p id="result-number" class="lead mb-0">Se encontraron {{ total }} resultados.</p>
-        {% endif %}
-    </div>
-
-   <!-- Tags table and action buttons -->
-   <div style="display: flex; gap: 10rem; align-items: flex-start;">
-       <div id="tags-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 26.3vw;">
-           {% if tags %}
-               {% for t in tags %}
-               <div data-id="{{ t.id }}" class="selectable-tag">
-                   <p class="badge bg-info rounded-pill fs-6">{{ t.name }}</p>
-               </div>
-               {% endfor %}
-           {% else %}
-               <p class="h4 fw-bold text-secondary">Sin resultados</p>
-           {% endif %}
-       </div>
-       <div style="display: flex; flex-direction: column; gap: 1rem;">
-           <a class="btn btn-primary" id="btn-new" href="{{ url_for('tags.add_tag') }}" >Agregar</a>
-           <button class="btn btn-secondary" id="btn-update" disabled>Editar</button>
-           <button class="btn btn-danger" id="btn-delete" data-bs-toggle="modal" data-bs-target="#deleteModal" disabled>Eliminar</button>
-       </div>
-   </div>
-
-    <!-- Delete Tag Modal -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h1 class="modal-title fs-5" id="exampleModalLabel">Eliminar etiqueta</h1>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        ¿Estás seguro de que deseas eliminar la etiqueta?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <form method="POST" id="delete-form">
-            <input type="hidden" name="_method" value="DELETE">
-            <button type="submit" class="btn btn-danger" id="modal-btn-delete">Eliminar</button>
-        </form>
-      </div>
-    </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 
-<!-- Pagination -->
-<nav aria-label="Paginación etiquetas" class="mt-3">
-    <ul class="pagination">
-        {% if page > 1 %}
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for('tags.view_tags', page=page-1, q=request.args.get('q'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}">Anterior</a>
-        </li>
-        {% endif %}
-        <li class="page-item disabled"><span class="page-link">Página {{ page }}</span></li>
-        {% if total > page * per_page %}
-        <li class="page-item">
-            <a class="page-link" href="{{ url_for('tags.view_tags', page=page+1, q=request.args.get('q'), order_by=request.args.get('order_by'), order_dir=request.args.get('order_dir')) }}">Siguiente</a>
-        </li>
-        {% endif %}
-    </ul>
-</nav>
+{{ pagination(page, per_page, total, 'tags.view_tags',
+              q=request.args.get('q'),
+              order_by=request.args.get('order_by'),
+              order_dir=request.args.get('order_dir')) }}
 
+{% else %}
+  {% if request.args.get('q') %}
+    {{ empty_state('Sin resultados',
+                   'Ninguna etiqueta coincide con la búsqueda.',
+                   action_label='Limpiar filtros', action_href=url_for('tags.view_tags'),
+                   icon='bi-search') }}
+  {% else %}
+    {{ empty_state('Todavía no hay etiquetas',
+                   'Las etiquetas permiten clasificar y filtrar sitios históricos.',
+                   action_label='Crear la primera', action_href=url_for('tags.show_add_tag_form'),
+                   icon='bi-tags') }}
+  {% endif %}
+{% endif %}
+
+{{ confirm_modal('delete-tag-modal', 'Eliminar etiqueta',
+                 '¿Seguro que querés eliminar esta etiqueta? La acción no se puede deshacer.') }}
 {% endblock %}
+
 {% block scripts %}
-    <script>
-        let selectedRow = null;
-        let selectedTagId = null;
+<script>
+  (function () {
+    "use strict";
 
-        document.getElementById("btn-update").disabled = true;
-        document.getElementById("btn-delete").disabled = true;
+    // El action del modal depende de la fila desde la que se abrió.
+    var modal = document.getElementById("delete-tag-modal");
+    var form = document.getElementById("delete-tag-modal-form");
+    var body = modal.querySelector(".modal-body p");
+    var defaultMessage = body.textContent;
 
+    modal.addEventListener("show.bs.modal", function (event) {
+      var trigger = event.relatedTarget;
+      if (!trigger) return;
+      form.action = "/etiquetas/eliminar/" + encodeURIComponent(trigger.dataset.tagId);
+      body.textContent = '¿Seguro que querés eliminar la etiqueta "' +
+        trigger.dataset.tagName + '"? La acción no se puede deshacer.';
+    });
 
-        document.querySelectorAll("#tags-container div[data-id]").forEach(row => {
-            row.addEventListener("click", () => {
-                // Quitar highlight previo
-                if (selectedRow) {
-                    selectedRow.classList.remove("table-primary", "selected");
-                }
-                // Resaltar fila nueva
-                selectedRow = row;
-                selectedRow.classList.add("table-primary", "selected");
-
-                // Guardar id de la etiqueta
-                selectedTagId = row.dataset.id;
-
-                // Habilitar botones
-                document.getElementById("btn-update").disabled = false;
-                document.getElementById("btn-delete").disabled = false;
-
-                // Carga el controlador de eliminación
-                document.getElementById("delete-form").action = `/etiquetas/eliminar/${selectedTagId}`;
-            });
-        });
-
-        document.getElementById("btn-update").addEventListener("click", () => {
-            if (selectedTagId) {
-                location.href = `/etiquetas/actualizar/${selectedTagId}`;
-            }
-        });
-
-        document.getElementById("modal-btn-delete").addEventListener("click", () => {
-            if (selectedTagId) {
-                location.href = `/etiquetas/eliminar/${selectedTagId}`;
-            }
-        });
-
-        // Deseleccionar al hacer clic fuera de los tags
-        document.addEventListener("click", (e) => {
-            const tagsContainer = document.getElementById("tags-container");
-            if (
-                selectedRow &&
-                !tagsContainer.contains(e.target)
-            ) {
-                selectedRow.classList.remove("table-primary", "selected");
-                selectedRow = null;
-                selectedTagId = null;
-                document.getElementById("btn-update").disabled = true;
-                document.getElementById("btn-delete").disabled = true;
-            }
-        });
-
-        document.getElementById("clear-filters").addEventListener('click', () => {
-            const url = new URL(window.location.href);
-
-            window.location.href = url.pathname;
-        });
-    </script>
+    modal.addEventListener("hidden.bs.modal", function () {
+      body.textContent = defaultMessage;
+    });
+  })();
+</script>
 {% endblock %}

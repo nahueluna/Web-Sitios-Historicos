@@ -1,22 +1,29 @@
-{% extends "layout.html" %}
-{% block title %}Login{% endblock %}
-{% block head %}
-{{ super() }}
-{% endblock %}
+{% extends "layout_auth.html" %}
+
+{% block title %}Iniciar sesión{% endblock %}
 
 {% block content %}
-<div class="container d-flex justify-content-center align-items-center h-100">
-    <form action="{{ url_for('auth.authenticate') }}" method="POST"
-        style="min-width: 400px; width: 400px; max-width: 400px;">
-        <h1 class="text-center text-nowrap" style="font-weight: 700;">Iniciar sesión</h1>
+<div class="admin-card p-4">
+    <div class="text-center mb-4">
+        <img class="auth-logo mb-3" src="{{ url_for('static', filename='img/logo.png') }}" alt="Sitios históricos">
+        <h1 class="h4 mb-1">Iniciar sesión</h1>
+        <p class="text-body-secondary small mb-0">Panel de administración</p>
+    </div>
 
-        <label for="email" class="form-label">Correo</label>
-        <input id="email" name="email" type="email" class="form-control mb-3" placeholder="Correo" required>
+    <form action="{{ url_for('auth.authenticate') }}" method="POST">
+        <div class="mb-3">
+            <label for="email" class="form-label">Correo electrónico</label>
+            <input id="email" name="email" type="email" class="form-control" autocomplete="username" required
+                autofocus>
+        </div>
 
-        <label for="password" class="form-label">Clave</label>
-        <input id="password" type="password" name="password" class="form-control mb-3" placeholder="Clave" required>
+        <div class="mb-4">
+            <label for="password" class="form-label">Contraseña</label>
+            <input id="password" name="password" type="password" class="form-control"
+                autocomplete="current-password" required>
+        </div>
 
-        <button type="submit" class="btn btn-primary w-100">Login</button>
+        <button type="submit" class="btn btn-primary w-100">Ingresar</button>
     </form>
 </div>
 {% endblock %}

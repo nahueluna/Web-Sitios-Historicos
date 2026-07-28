@@ -17,7 +17,7 @@ from src.core.models.images import (
 from src.web.handlers.auth import login_required, role_required
 from src.core.models.historic_site_tags import get_tags_by_site
 from src.core.models.search import get_all_tags
-from flask import Blueprint, render_template, request, jsonify, session
+from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
 from src.core.models.historic_sites import delete_histoirc_site, get_historic_site, list_all_historic_sites, list_visible_historic_sites, add_historic_site, edit_historic_site, get_only_historic_site, log_site_edit, set_tags
 from src.core.models.historic_sites import list_historic_sites_with_filters
 from src.core.models.historic_sites_categorie import delete_category, list_historic_sites_categorie, add_category
@@ -37,8 +37,11 @@ historic_sites_bp = Blueprint('historic_sites', __name__, url_prefix='/sitios-hi
 @block_admin_maintenance
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 def render_index(_user):
-    tags = get_all_tags()
-    return render_template('/historic_sites/index.html', tags=tags)
+    return render_template(
+        'historic_sites/index.html',
+        tags=get_all_tags(),
+        states=list_states(),
+    )
 
 @historic_sites_bp.route('/detalle/<int:id>') # Renderiza html
 @block_admin_maintenance
@@ -183,18 +186,30 @@ def get_site(user, id):
 # -- ADMIN -- #
 
 # RENDERING
-@historic_sites_bp.route('/admin/gestion-sitios')  # Renderiza html
+@historic_sites_bp.route('/admin/gestion-sitios')
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 @block_admin_maintenance
 def render_admin_management(_user):
-    return render_template('/historic_sites/gestion_sitios.html')
+    """Pantalla intermedia absorbida por la sidebar.
+
+    Solo contenía botones hacia sitios, categorías y etiquetas, que ahora son
+    ítems del menú. Se conserva la ruta como redirección para no romper links
+    guardados.
+    """
+    return redirect(url_for('historic_sites.render_admin_sites'))
 
 @historic_sites_bp.route('/admin/')  # Renderiza html
 @role_required([RolUsuario.ADMIN, RolUsuario.EDITOR])
 @block_admin_maintenance
 def render_admin_sites(_user):
-    tags = get_all_tags()
-    return render_template('/historic_sites/index.html', tags=tags)
+    # Los estados de conservación salen de la base, que es la única fuente de
+    # verdad. Antes el filtro los tenía hardcodeados mientras el formulario de
+    # alta los traía por fetch desde /state/get-all.
+    return render_template(
+        'historic_sites/index.html',
+        tags=get_all_tags(),
+        states=list_states(),
+    )
 
 @historic_sites_bp.route('/admin/agregar-sitio') # 
 @block_admin_maintenance

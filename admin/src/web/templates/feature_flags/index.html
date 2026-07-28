@@ -1,241 +1,263 @@
 {% extends "layout.html" %}
+{% from "_macros/ui.html" import page_header, empty_state %}
 
-{% block title %}Feature Flags - Gestión{% endblock %}
+{% block title %}Feature flags{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <div class="mb-4">
-        <h1 class="">Feature Flags</h1>
-        <p class="lead text-muted">Administra las funcionalidades del sistema</p>
-    </div>
+{{ page_header('Feature flags', 'Activación y desactivación de funcionalidades del sistema.') }}
 
-    <div class="card shadow-sm">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th scope="col" class="px-4 py-3">Nombre</th>
-                            <th scope="col" class="px-4 py-3">Mensaje de Mantenimiento</th>
-                            <th scope="col" class="px-4 py-3">Estado</th>
-                            <th scope="col" class="px-4 py-3">Última Modificación</th>
-                            <th scope="col" class="px-4 py-3">Modificado Por</th>
-                            <th scope="col" class="px-4 py-3">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for flag in flags %}
-                        <tr>
-                            <td class="px-4 py-3 fw-semibold">
-                                {{ flag.name }}
-                            </td>
-                            <td class="px-4 py-3 text-truncate" style="max-width: 300px;" title="{{ flag.maintenance_message or 'Sin mensaje' }}">
-                                {{ flag.maintenance_message or 'Sin mensaje' }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <button 
-                                    onclick="toggleFlag({{ flag.id }}, '{{ flag.name }}', {{ 'true' if flag.is_active else 'false' }})"
-                                    class="btn btn-sm rounded-pill {% if flag.is_active %}btn-success{% else %}btn-danger{% endif %}">
-                                    {% if flag.is_active %}Activado{% else %}Desactivado{% endif %}
-                                </button>
-                            </td>
-                            <td class="px-4 py-3">
-                                <small class="text-muted">{{ flag.updated_at or 'N/A' }}</small>
-                            </td>
-                            <td class="px-4 py-3">
-                                <small class="text-muted">{{ flag.updated_by_email or 'N/A' }}</small>
-                            </td>
-                            <td class="px-4 py-3">
-                                <button 
-                                    onclick="openEditModal({{ flag.id }}, '{{ flag.name }}', '{{ flag.description or '' }}', '{{ flag.maintenance_message or '' }}', '{{ flag.inserted_at }}', '{{ flag.updated_at }}', '{{ flag.updated_by_email or 'N/A' }}')"
-                                    class="btn btn-primary btn-sm">
-                                    Editar
-                                </button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+{% if flags %}
+<div class="admin-card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <caption class="visually-hidden">Listado de feature flags</caption>
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Mensaje de mantenimiento</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Última modificación</th>
+          <th scope="col">Modificado por</th>
+          <th scope="col" class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {# Todos los datos viajan por atributos data-*, no interpolados dentro
+           de un onclick. El parser de HTML decodifica las entidades antes de
+           que el motor JS evalúe el string, así que una comilla en el campo
+           description cerraba el literal y permitía inyectar código. #}
+        {% for flag in flags %}
+        <tr>
+          <th scope="row" class="fw-bold">{{ flag.name }}</th>
+          <td class="text-truncate cell-truncate" title="{{ flag.maintenance_message or 'Sin mensaje' }}">
+            {{ flag.maintenance_message or 'Sin mensaje' }}
+          </td>
+          <td>
+            <button type="button" class="btn btn-sm btn-outline-secondary toggle-flag"
+                    data-flag-id="{{ flag.id }}"
+                    data-flag-name="{{ flag.name }}"
+                    data-flag-active="{{ 'true' if flag.is_active else 'false' }}"
+                    aria-pressed="{{ 'true' if flag.is_active else 'false' }}">
+              <i class="bi {{ 'bi-toggle-on text-success' if flag.is_active else 'bi-toggle-off' }}"
+                 aria-hidden="true"></i>
+              {{ 'Activado' if flag.is_active else 'Desactivado' }}
+            </button>
+          </td>
+          <td class="text-nowrap text-body-secondary small">{{ flag.updated_at | fecha }}</td>
+          <td class="text-body-secondary small">{{ flag.updated_by_email or '—' }}</td>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary edit-flag"
+                    data-flag-id="{{ flag.id }}"
+                    data-flag-name="{{ flag.name }}"
+                    data-description="{{ flag.description or '' }}"
+                    data-maintenance-message="{{ flag.maintenance_message or '' }}"
+                    data-inserted-at="{{ flag.inserted_at | fecha }}"
+                    data-updated-at="{{ flag.updated_at | fecha }}"
+                    data-updated-by="{{ flag.updated_by_email or '—' }}">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+              Editar
+              <span class="visually-hidden">el feature flag {{ flag.name }}</span>
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+  {{ empty_state('No hay feature flags', 'Todavía no se registró ninguna funcionalidad configurable.',
+                 icon='bi-toggles') }}
+{% endif %}
+
+<div class="modal fade" id="edit-flag-modal" tabindex="-1"
+     aria-labelledby="edit-flag-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="edit-flag-modal-label">Editar feature flag</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <form id="edit-flag-form" class="needs-validation" novalidate data-custom-submit="true">
+        <div class="modal-body">
+          <input type="hidden" id="edit-flag-id">
+
+          <div class="mb-3">
+            <label for="edit-flag-name" class="form-label">Nombre</label>
+            <input type="text" class="form-control" id="edit-flag-name" disabled
+                   aria-describedby="edit-flag-name-help">
+            <div id="edit-flag-name-help" class="form-text">El nombre no es editable.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="edit-description" class="form-label">Descripción</label>
+            <textarea class="form-control" id="edit-description" rows="2" maxlength="255"
+                      aria-describedby="edit-description-help"></textarea>
+            <div id="edit-description-help" class="form-text">Máximo 255 caracteres.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="edit-maintenance-message" class="form-label">
+              Mensaje de mantenimiento <span class="text-danger" aria-hidden="true">*</span><span class="visually-hidden">(obligatorio)</span>
+            </label>
+            <textarea class="form-control" id="edit-maintenance-message" rows="3" maxlength="255"
+                      required aria-describedby="edit-maintenance-message-help"></textarea>
+            <div id="edit-maintenance-message-help" class="form-text">
+              Se muestra a los usuarios cuando el sistema está en mantenimiento. Máximo 255 caracteres.
             </div>
+            <div class="invalid-feedback">El mensaje de mantenimiento es obligatorio.</div>
+          </div>
+
+          <div class="admin-card p-3">
+            <h3 class="h6 mb-3">
+              <i class="bi bi-clipboard-data" aria-hidden="true"></i> Información de auditoría
+            </h3>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <span class="text-body-secondary small d-block">Creado</span>
+                <span id="view-inserted-at">—</span>
+              </div>
+              <div class="col-md-6">
+                <span class="text-body-secondary small d-block">Última actualización</span>
+                <span id="view-updated-at">—</span>
+              </div>
+              <div class="col-12">
+                <span class="text-body-secondary small d-block">Actualizado por</span>
+                <span id="view-updated-by">—</span>
+              </div>
+            </div>
+          </div>
         </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save" aria-hidden="true"></i> Guardar cambios
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 </div>
 
-<!-- Modal para editar -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editModalLabel">Editar Feature Flag</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="editForm" onsubmit="updateFlag(event)">
-                <div class="modal-body">
-                    <input type="hidden" id="edit_flag_id">
-                    
-                    <!-- Nombre (deshabilitado) -->
-                    <div class="mb-3">
-                        <label for="edit_flag_name" class="form-label">
-                            Nombre <small class="text-muted">(no editable)</small>
-                        </label>
-                        <input type="text" class="form-control" id="edit_flag_name" disabled>
-                    </div>
-
-                    <!-- Descripción -->
-                    <div class="mb-3">
-                        <label for="edit_description" class="form-label">Descripción</label>
-                        <textarea class="form-control" id="edit_description" rows="2" maxlength="255" 
-                            placeholder="Descripción del feature flag"></textarea>
-                        <div class="form-text">Máximo 255 caracteres</div>
-                    </div>
-
-                    <!-- Mensaje de Mantenimiento -->
-                    <div class="mb-3">
-                        <label for="edit_maintenance_message" class="form-label">Mensaje de Mantenimiento</label>
-                        <textarea class="form-control" id="edit_maintenance_message" rows="3" maxlength="255" 
-                            placeholder="Mensaje que se mostrará cuando esté en mantenimiento"></textarea>
-                        <div class="form-text">Máximo 255 caracteres</div>
-                    </div>
-
-                    <!-- Información de auditoría (solo lectura) -->
-                    <div class="card bg-light border">
-                        <div class="card-body">
-                            <h6 class="card-title fw-semibold mb-3">📋 Información de Auditoría</h6>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <small class="text-muted d-block">Creado:</small>
-                                    <span class="fw-medium" id="view_inserted_at">-</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <small class="text-muted d-block">Última actualización:</small>
-                                    <span class="fw-medium" id="view_updated_at">-</span>
-                                </div>
-                                <div class="col-12">
-                                    <small class="text-muted d-block">Actualizado por:</small>
-                                    <span class="fw-medium" id="view_updated_by">-</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">💾 Guardar Cambios</button>
-                </div>
-            </form>
-        </div>
+<div class="modal fade" id="toggle-flag-modal" tabindex="-1"
+     aria-labelledby="toggle-flag-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="toggle-flag-modal-label">Confirmar cambio</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p id="toggle-flag-message" class="mb-0"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="toggle-flag-confirm">Confirmar</button>
+      </div>
     </div>
+  </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-let editModalInstance = null;
+  (function () {
+    "use strict";
 
-document.addEventListener('DOMContentLoaded', function() {
-    const modalElement = document.getElementById('editModal');
-    if (modalElement && typeof bootstrap !== 'undefined') {
-        editModalInstance = new bootstrap.Modal(modalElement);
-    }
-});
+    var editModal = new bootstrap.Modal(document.getElementById("edit-flag-modal"));
+    var toggleModalEl = document.getElementById("toggle-flag-modal");
+    var toggleModal = new bootstrap.Modal(toggleModalEl);
+    var editForm = document.getElementById("edit-flag-form");
+    var pendingToggle = null;
 
-function toggleFlag(flagId, flagName, currentState) {
-    const action = currentState ? 'desactivar' : 'activar';
-    const emoji = currentState ? '⚠️' : '✅';
-    const needsConfirmation = !currentState && (flagName.includes('maintenance'));
-    
-    let confirmMessage = `${emoji} ¿Deseas ${action} el feature flag "${flagName}"?`;
-    if (needsConfirmation) {
-        confirmMessage = `⚠️ ¡ATENCIÓN! ¿Estás seguro de que deseas ${action} "${flagName}"?\n\nEsto puede afectar el acceso al sistema para los usuarios.`;
-    }
-    
-    if (!confirm(confirmMessage)) {
-        return;
-    }
-
-    fetch(`/feature_flags/${flagId}/toggle`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        }
-    })
-    .then(response => {
-        if (!response.ok) {
-            return response.json().then(data => {
-                throw new Error(data.error || 'Error desconocido');
-            });
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.error) {
-            alert('❌ Error: ' + data.error);
-        } else {
-            alert(`✅ Feature flag ${action} correctamente`);
-            location.reload();
-        }
-    })
-    .catch(error => {
-        alert('❌ Error al actualizar el flag: ' + error.message);
+    document.querySelectorAll(".edit-flag").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var data = button.dataset;
+        document.getElementById("edit-flag-id").value = data.flagId;
+        document.getElementById("edit-flag-name").value = data.flagName;
+        document.getElementById("edit-description").value = data.description;
+        document.getElementById("edit-maintenance-message").value = data.maintenanceMessage;
+        document.getElementById("view-inserted-at").textContent = data.insertedAt;
+        document.getElementById("view-updated-at").textContent = data.updatedAt;
+        document.getElementById("view-updated-by").textContent = data.updatedBy;
+        editForm.classList.remove("was-validated");
+        editModal.show();
+      });
     });
-}
 
-function openEditModal(flagId, name, description, maintenanceMessage, insertedAt, updatedAt, updatedByEmail) {
-    document.getElementById('edit_flag_id').value = flagId;
-    document.getElementById('edit_flag_name').value = name;
-    document.getElementById('edit_description').value = description || '';
-    document.getElementById('edit_maintenance_message').value = maintenanceMessage || '';
-    
-    // Mostrar información de auditoría
-    document.getElementById('view_inserted_at').textContent = insertedAt || 'No disponible';
-    document.getElementById('view_updated_at').textContent = updatedAt || 'No disponible';
-    document.getElementById('view_updated_by').textContent = updatedByEmail || 'N/A';
-    
-    // Abrir modal con Bootstrap
-    if (editModalInstance) {
-        editModalInstance.show();
-    }
-}
+    document.querySelectorAll(".toggle-flag").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var active = button.dataset.flagActive === "true";
+        var name = button.dataset.flagName;
+        var accion = active ? "desactivar" : "activar";
 
-function closeEditModal() {
-    if (editModalInstance) {
-        editModalInstance.hide();
-    }
-}
+        pendingToggle = { id: button.dataset.flagId, accion: accion };
 
-function updateFlag(event) {
-    event.preventDefault();
-    
-    const flagId = document.getElementById('edit_flag_id').value;
-    const description = document.getElementById('edit_description').value;
-    const maintenanceMessage = document.getElementById('edit_maintenance_message').value;
+        var mensaje = "¿Querés " + accion + ' el feature flag "' + name + '"?';
+        if (!active && name.indexOf("maintenance") !== -1) {
+          mensaje += " Esto puede afectar el acceso al sistema para todos los usuarios.";
+        }
+        document.getElementById("toggle-flag-message").textContent = mensaje;
+        toggleModal.show();
+      });
+    });
 
-    // Validación
-    if (!maintenanceMessage.trim()) {
-        alert('⚠️ El mensaje de mantenimiento es requerido');
-        return;
-    }
+    document.getElementById("toggle-flag-confirm").addEventListener("click", function () {
+      if (!pendingToggle) return;
 
-    fetch(`/feature_flags/${flagId}`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            description: description,
-            maintenance_message: maintenanceMessage
+      fetch("/feature_flags/" + encodeURIComponent(pendingToggle.id) + "/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      })
+        .then(function (response) {
+          return response.json().then(function (body) {
+            if (!response.ok || body.error) {
+              throw new Error(body.error || "Error desconocido");
+            }
+            return body;
+          });
         })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.error) {
-            alert('❌ Error: ' + data.error);
-        } else {
-            closeEditModal();
-            location.reload();
-        }
-    })
-    .catch(error => {
-        alert('❌ Error al actualizar el flag: ' + error);
+        .then(function () {
+          window.location.reload();
+        })
+        .catch(function (error) {
+          toggleModal.hide();
+          window.notify("Error al actualizar el flag: " + error.message, "danger");
+        });
     });
-}
+
+    editForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      if (!editForm.checkValidity()) {
+        editForm.classList.add("was-validated");
+        return;
+      }
+
+      fetch("/feature_flags/" + encodeURIComponent(document.getElementById("edit-flag-id").value), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: document.getElementById("edit-description").value,
+          maintenance_message: document.getElementById("edit-maintenance-message").value,
+        }),
+      })
+        .then(function (response) {
+          return response.json().then(function (body) {
+            if (!response.ok || body.error) {
+              throw new Error(body.error || "Error desconocido");
+            }
+            return body;
+          });
+        })
+        .then(function () {
+          window.location.reload();
+        })
+        .catch(function (error) {
+          editModal.hide();
+          window.notify("Error al actualizar el flag: " + error.message, "danger");
+        });
+    });
+  })();
 </script>
 {% endblock %}

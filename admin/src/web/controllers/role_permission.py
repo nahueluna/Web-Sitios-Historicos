@@ -59,17 +59,17 @@ def add_permission(user, role_id):
     """Agrega un permiso a un rol"""
     role = get_role_by_id(role_id)
     if not role:
-        flash("Rol no encontrado", "error")
+        flash("Rol no encontrado", "danger")
         return redirect(url_for('role.index'))
     
     # No permitir agregar permisos al rol "user" (usuarios públicos)
     if role.name == 'user':
-        flash("No se pueden agregar permisos al rol de Usuario Público", "error")
+        flash("No se pueden agregar permisos al rol de Usuario Público", "danger")
         return redirect(url_for('role.index'))
     
     permission_name = request.form.get('permission_name')
     if not permission_name:
-        flash("Debe seleccionar un permiso", "error")
+        flash("Debe seleccionar un permiso", "danger")
         return redirect(url_for('role.index'))
     
     if permission_name in [perm.name for perm in get_permissions_by_role(role)]:
@@ -82,7 +82,7 @@ def add_permission(user, role_id):
     except ValueError as e:
         flash(str(e), "warning")
     except Exception as e:
-        flash(f"Error al agregar permiso: {str(e)}", "error")
+        flash(f"Error al agregar permiso: {str(e)}", "danger")
     
     return redirect(url_for('role.index'))
 
@@ -93,17 +93,17 @@ def remove_permission(user, role_id):
     """Remueve un permiso de un rol"""
     role = get_role_by_id(role_id)
     if not role:
-        flash("Rol no encontrado", "error")
+        flash("Rol no encontrado", "danger")
         return redirect(url_for('role.index'))
     
     # No permitir remover permisos del rol "user" (no debería tener ninguno)
     if role.name == 'user':
-        flash("No se pueden remover permisos del rol de Usuario Público", "error")
+        flash("No se pueden remover permisos del rol de Usuario Público", "danger")
         return redirect(url_for('role.index'))
     
     permission_name = request.form.get('permission_name')
     if not permission_name:
-        flash("Debe especificar un permiso", "error")
+        flash("Debe especificar un permiso", "danger")
         return redirect(url_for('role.index'))
     
     removed = remove_permission_from_role(role, permission_name)

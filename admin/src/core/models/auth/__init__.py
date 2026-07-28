@@ -308,3 +308,13 @@ def es_favorito(user_id: int, site_id: int):
         return False
 
     return any(s.id == site_id for s in usuario.favoritos)
+
+
+def count_usuarios(activos_only: bool = False) -> int:
+    """Cantidad de usuarios no eliminados."""
+    from sqlalchemy import func
+
+    query = db.session.query(func.count(Usuario.id)).filter(~Usuario.eliminado)
+    if activos_only:
+        query = query.filter(Usuario.activo == True)
+    return query.scalar() or 0

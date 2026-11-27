@@ -9,14 +9,17 @@ periodico a /healthz para que el servicio nunca llegue a ese umbral.
 Usa solo la libreria estandar para no agregar dependencias al proyecto.
 
 Uso:
-    python scripts/keep_alive.py                       # loop cada 10 minutos
-    python scripts/keep_alive.py --once                # un solo ping (para cron externo)
-    python scripts/keep_alive.py --interval 600        # intervalo en segundos
+    python scripts/keep_alive.py                       # loop cada 14 minutos
+    python scripts/keep_alive.py --once                # un solo ping (para cron)
+    python scripts/keep_alive.py --interval 840        # intervalo en segundos
     python scripts/keep_alive.py --url https://otro.onrender.com/healthz
 
 Variables de entorno equivalentes: KEEPALIVE_URL, KEEPALIVE_INTERVAL.
 
 Salida: codigo 0 si el ping respondio 2xx, 1 si fallo (util para monitoreo).
+
+Cron local: scripts/install_keepalive_cron.sh instala una entrada de crontab
+que ejecuta este script con --once cada 14 minutos.
 """
 
 import argparse
@@ -28,7 +31,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 DEFAULT_URL = "https://sitios-historicos-api.onrender.com/healthz"
-DEFAULT_INTERVAL = 600  # 10 min: margen frente a los 15 min de Render
+DEFAULT_INTERVAL = 840  # 14 min: por debajo de los 15 min de Render
 TIMEOUT = 90  # un servicio suspendido tarda ~1 min en responder
 
 
@@ -83,7 +86,7 @@ def parse_args(argv):
 
 
 def main(argv=None):
-    args = parse_args(argv or sys.argv[1:])
+    args = parse_args(sys.argv[1:] if argv is None else argv)
 
     if args.once:
         return 0 if ping(args.url) else 1
